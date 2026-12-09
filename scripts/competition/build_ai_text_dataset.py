@@ -354,6 +354,8 @@ def main() -> None:
         "machine_families": sorted(combined[combined["label"] == 1]["generator_family"].unique()),
         "human_domains": sorted(combined[combined["label"] == 0]["domain"].unique()),
         "dedup": dedup_report,
+        "nebius_jsonl": [str(path) for path in args.nebius_jsonl],
+        "held_out_nebius_families": sorted(HELD_OUT_NEBIUS_FAMILIES),
         "label_semantics": {"1": "machine-generated", "0": "human-written"},
         "seed": args.seed,
     }
