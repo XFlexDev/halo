@@ -7,6 +7,7 @@ import hashlib
 import json
 import os
 import random
+import re
 import time
 import urllib.error
 import urllib.request
@@ -163,6 +164,14 @@ def write_row(path: Path, row: dict, lock_path: Path) -> None:
             fcntl.flock(lock, fcntl.LOCK_UN)
 
 
+def generated_family(model: str) -> str:
+    name = model.split("/")[-1].lower()
+    for prefix in ("gpt-oss", "deepseek", "nemotron", "qwen", "gemma", "glm", "minimax", "kimi"):
+        if name.startswith(prefix):
+            return prefix.replace("-", "_")
+    return re.split(r"[-_]", name, maxsplit=1)[0]
+
+
 def generate_one(api_key: str, plan: dict) -> dict:
     last_error = None
     text = ""
@@ -184,7 +193,7 @@ def generate_one(api_key: str, plan: dict) -> dict:
         "label": 1,
         "src": f"nebius_{plan['domain']}_{plan['model'].split('/')[-1].lower()}",
         "generator": plan["model"],
-        "generator_family": plan["model"].split("/")[-1].split("-")[0].lower(),
+        "generator_family": generated_family(plan["model"]),
         "domain": plan["domain"],
         "modality": "text",
         "lang": "fi" if plan["domain"] == "finnish-essay" else "en",

@@ -29,8 +29,8 @@ def remove_remote(path: str) -> None:
     modal_cli("volume", "rm", VOLUME_NAME, path, "--recursive", check=False)
 
 
-def put_directory(local_path: Path) -> None:
-    result = modal_cli("volume", "put", VOLUME_NAME, str(local_path), "/", "--force")
+def put_directory(local_path: Path, remote_path: str) -> None:
+    result = modal_cli("volume", "put", VOLUME_NAME, str(local_path), remote_path, "--force")
     if result.stdout:
         print(result.stdout.strip())
 
@@ -46,14 +46,14 @@ def upload_repo(repo: Path) -> None:
         with tarfile.open(fileobj=io.BytesIO(archive), mode="r:") as source:
             source.extractall(package)
         remove_remote("/halo")
-        put_directory(package)
+        put_directory(package, "/halo")
 
 
 def upload_dataset(dataset: Path) -> None:
     if not (dataset / "dataset_dict.json").exists():
         raise RuntimeError(f"{dataset} is not a save_to_disk DatasetDict")
     remove_remote("/kilogram-ai-text")
-    put_directory(dataset)
+    put_directory(dataset, "/kilogram-ai-text")
 
 
 def job_shell(smoke: bool = False) -> str:
