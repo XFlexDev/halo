@@ -1,6 +1,6 @@
 # Kilogram detection across text, images and video
 
-Kilogram post-trains Qwen/Qwen3.5-9B with Halo into a machine-text classifier and connects that classifier with the existing Kilogram image detector. Video is scored frame by frame through the image detector. The text result is measured on a 3,273-row test split that separates public MAGE data, unseen MAGE generators, unseen human domains, in-distribution text and fresh held-out open-model generations.
+Kilogram post-trains Qwen/Qwen3.5-9B with Halo into a machine-text classifier and connects that classifier with the existing Kilogram image detector. Video is scored frame by frame through the image detector. The text result is measured on a 3,678-row test split that separates public MAGE data, unseen MAGE generators, unseen human domains, in-distribution text and fresh held-out open-model generations.
 
 RESULTS_PLACEHOLDER
 
@@ -16,9 +16,9 @@ The competition contribution is the text post-training dataset, recipe, evaluati
 
 ## Method
 
-MAGE supplied human-written and machine-generated English text. Nebius Token Factory generated 770 fresh machine-text rows with six open models: Qwen3.8-27B, gpt-oss-120b, Gemma 3 27B IT, Nemotron 3.5 Lightning, DeepSeek V4.1 Flash and GLM 5.4 for training, plus MiniMax M3, Kimi K3.1 Pro and GLM 5.2 for held-out evaluation. The exact prompts, generator, domain, language and content hash are stored in the dataset metadata.
+MAGE supplied human-written and machine-generated English text. Nebius Token Factory generated 1,040 usable machine-text rows with nine open models. Qwen3.8-27B, gpt-oss-120b, Nemotron 3.5 Lightning and DeepSeek V4.1 Flash rows could enter training; Gemma 3 27B IT, GLM 5.4, GLM 5.2, Kimi K3.1 Pro and MiniMax M3 rows were reserved for evaluation. The exact prompts, generator, domain, language and content hash are stored in the dataset metadata.
 
-The final dataset has 63,943 training rows, 500 validation rows and 3,273 test rows. Exact duplicates were removed, and 54,756 near-duplicates were dropped with a normalized SimHash check. Gemma, GLM, Kimi and MiniMax generations were kept out of training so the eval can measure generator transfer. MAGE's Flan-T5, T0 and OPT-IML families and the HellaSwag and SciGen human domains were also held out. A deterministic 500-row validation split came from the training pool and was used only for checkpoint selection; no validation row comes from the test split, and all reported numbers use the full test split.
+The final dataset has 63,943 training rows, 500 validation rows and 3,678 test rows. Exact duplicates were removed, and 54,756 near-duplicates were dropped with a normalized SimHash check. Gemma, GLM, Kimi and MiniMax generations were kept out of training so the eval can measure generator transfer. MAGE's Flan-T5, T0 and OPT-IML families and the HellaSwag and SciGen human domains were also held out. A deterministic 500-row validation split came from the training pool and was used only for checkpoint selection; no validation row comes from the test split, and all reported numbers use the full test split.
 
 The Halo recipe trains a rank-32 LoRA adapter on all attention and MLP projections of Qwen/Qwen3.5-9B for 2,000 steps. The effective batch is 32 sequences of at most 1,024 tokens, with bf16 training on one H200. Machine-generated text is label 1 and human-written text is label 0.
 
@@ -50,7 +50,7 @@ The evaluator writes accuracy, balanced accuracy, machine-class F1, MCC, AUROC a
 
 ## Platforms used
 
-Nebius Token Factory generated the fresh open-model text. The generation run produced 770 usable rows across six models; Gemma and GLM were reserved for held-out evaluation.
+Nebius Token Factory generated the fresh open-model text. The generation runs produced 1,040 usable rows across nine models; 465 of those rows landed in the final test split, most of them in eval-only generator families.
 
 MODAL_DETAILS_PLACEHOLDER
 
