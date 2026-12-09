@@ -193,7 +193,7 @@ def main() -> None:
 
     evaluate = subparsers.add_parser("eval")
     evaluate.add_argument("--model", default=BASE_MODEL)
-    evaluate.add_argument("--output-remote", default="/outputs-base")
+    evaluate.add_argument("--output-remote", default="/data/outputs-base")
     evaluate.add_argument("--seed", type=int, default=20261209)
     evaluate.add_argument("--gpu", default="H200")
     evaluate.add_argument("--timeout-hours", type=float, default=2.0)

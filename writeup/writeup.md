@@ -1,0 +1,65 @@
+# Kilogram: one detector for machine text, images and video
+
+Kilogram post-trains Qwen/Qwen3.5-9B with Halo into a machine-text classifier and connects that classifier with the existing Kilogram image detector. Video is scored frame by frame through the image detector. The text result is measured on a 3,273-row test split that separates public MAGE data, unseen MAGE generators, unseen human domains, in-distribution text and fresh held-out open-model generations.
+
+RESULTS_PLACEHOLDER
+
+## What was built
+
+The submission has three inference paths behind one interface:
+
+- text: a LoRA adapter for Qwen/Qwen3.5-9B, trained with Halo for sequence classification;
+- image: Kilogram Photo v5 (`KreatixLabs/kilogram`), a DINOv3 ViT-L/16 detector with global image logits and local-edit heatmaps;
+- video: uniform frame sampling, with each frame scored by the image detector and frame scores combined by an explicitly unvalidated heuristic.
+
+The competition contribution is the text post-training dataset, recipe, evaluation and integration. The image model is existing published work and is listed under `builds_on`; no image or video weights were trained for this submission.
+
+## Method
+
+MAGE supplied human-written and machine-generated English text. Nebius Token Factory generated 770 fresh machine-text rows with six open models: Qwen3.8-27B, gpt-oss-120b, Gemma 3 27B IT, Nemotron 3.5 Lightning, DeepSeek V4.1 Flash and GLM 5.4. The exact prompts, generator, domain, language and content hash are stored in the dataset metadata.
+
+The final dataset has 64,443 training rows and 3,273 test rows. Exact duplicates were removed, and 54,756 near-duplicates were dropped with a normalized SimHash check. Gemma and GLM generations were kept out of training so the eval can measure generator transfer. MAGE's Flan-T5, T0 and OPT-IML families and the HellaSwag and SciGen human domains were also held out. A stratified 500-row validation subset was used only for checkpoint selection; all reported numbers use the full test split.
+
+The Halo recipe trains a rank-32 LoRA adapter on all attention and MLP projections of Qwen/Qwen3.5-9B for 2,000 steps. The effective batch is 32 sequences of at most 1,024 tokens, with bf16 training on one H200. Machine-generated text is label 1 and human-written text is label 0.
+
+REPRODUCTION_DETAILS_PLACEHOLDER
+
+## Reproduce
+
+Train the adapter:
+
+```bash
+python scripts/training/classification.py examples/classification/qwen3_5/clf-qwen3.5-9b-kilogram-text-lora.yaml
+```
+
+Score a model or adapter:
+
+```bash
+bash scripts/competition/evaluate_model.sh KreatixLabs/kilogram-text-qwen3.5-9b-halo 20261209 /tmp/kilogram-ai-text-eval.json
+```
+
+The evaluator writes accuracy, balanced accuracy, machine-class F1, MCC, AUROC and false-positive rate at 90% machine recall, overall and by eval group and generator family.
+
+## Third-party materials
+
+- `yaful/MAGE`: public AI-text detection data, used for human and machine text.
+- `Qwen/Qwen3.5-9B`: base model for the Halo post-training recipe.
+- `KreatixLabs/kilogram`: existing Kilogram Photo v5 image detector, reused without retraining.
+- Nebius Token Factory open models listed above: generated fresh machine-text rows.
+- White Circle Halo 1.3.1: training framework and runtime image.
+
+## Platforms used
+
+Nebius Token Factory generated the fresh open-model text. The generation run produced 770 usable rows across six models; Gemma and GLM were reserved for held-out evaluation.
+
+MODAL_DETAILS_PLACEHOLDER
+
+Hugging Face hosts the public model and dataset artifacts for the final submission.
+
+## Limits
+
+The video aggregation rule is a heuristic and was not trained or calibrated. The runtime smoke test verified that images and decoded video frames produce scores; it did not measure video detection quality.
+
+The text detector is English-heavy with a small Finnish slice. It can be wrong on edited, very short, heavily formatted or out-of-domain text, and a detector score is not proof of authorship. SynthID was considered but not used because it detects only compatible watermark-generated text rather than machine text in general.
+
+Team lead: @XFlexDev
