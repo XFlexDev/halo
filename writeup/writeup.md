@@ -16,7 +16,7 @@ The competition contribution is the text post-training dataset, recipe, evaluati
 
 ## Method
 
-MAGE supplied human-written and machine-generated English text. Nebius Token Factory generated 1,040 usable machine-text rows with nine open models. Qwen3.8-27B, gpt-oss-120b, Nemotron 3.5 Lightning and DeepSeek V4.1 Flash rows could enter training; Gemma 3 27B IT, GLM 5.4, GLM 5.2, Kimi K3.1 Pro and MiniMax M3 rows were reserved for evaluation. The exact prompts, generator, domain, language and content hash are stored in the dataset metadata.
+MAGE supplied human-written and machine-generated English text. Nebius Token Factory generated 1,040 usable machine-text rows with ten open models. Qwen3.8-27B, gpt-oss-120b, Nemotron 3.5 Lightning and DeepSeek V4.1 Flash rows could enter training; Gemma 3 27B IT, GLM 5.4, GLM 5.2, Kimi K3.1 Pro and MiniMax M3 rows were reserved for evaluation. The prompt templates are in the generation code; generator, domain, language and content hash are stored in the dataset metadata.
 
 The final dataset has 63,943 training rows, 500 validation rows and 3,678 test rows. Exact duplicates were removed, and 54,756 near-duplicates were dropped with a normalized SimHash check. Gemma, GLM, Kimi and MiniMax generations were kept out of training so the eval can measure generator transfer. MAGE's Flan-T5, T0 and OPT-IML families and the HellaSwag and SciGen human domains were also held out. A deterministic 500-row validation split came from the training pool and was used only for checkpoint selection; no validation row comes from the test split, and all reported numbers use the full test split.
 
@@ -50,7 +50,7 @@ The evaluator writes accuracy, balanced accuracy, machine-class F1, MCC, AUROC a
 
 ## Platforms used
 
-Nebius Token Factory generated the fresh open-model text. The generation runs produced 1,040 usable rows across nine models; 465 of those rows landed in the final test split, most of them in eval-only generator families.
+Nebius Token Factory generated the fresh open-model text. The generation runs produced 1,040 usable rows across ten models; 465 of those rows landed in the final test split, most of them in eval-only generator families.
 
 MODAL_DETAILS_PLACEHOLDER
 
