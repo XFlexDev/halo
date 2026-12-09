@@ -9,7 +9,7 @@ update this file in the same commit as the manifest, and state no number here th
 - Model: Qwen/Qwen3.5-9B
 - Category (optimization tracks): <!-- data-processing | tokenization | sft-step-time | async-rl | weight-sync | other -->
 - Reference row (optimization tracks): <!-- the row ID, the same value as extra.reference_row in submission.yaml -->
-- Best-use tracks: nebius
+- Best-use tracks: nebius, modal
 - Team lead: @XFlexDev
 - Branch of the public fork that holds the final code: work
 
@@ -31,11 +31,11 @@ The training hardware and runtime are not measured yet.
 
 ## What it builds on
 
-Not filled yet.
+MAGE (`yaful/MAGE`), Qwen/Qwen3.5-9B and the existing Kilogram Photo v5 image detector (`KreatixLabs/kilogram`).
 
 ## Limits
 
-The detector has not been trained or evaluated yet. The video aggregation rule is not validated.
+The text detector is English-heavy with a small Finnish slice. The video aggregation rule is not validated, and a detector score is not proof of authorship.
 
 ## Acknowledgment
 

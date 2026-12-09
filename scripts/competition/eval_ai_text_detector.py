@@ -90,16 +90,17 @@ def score_model(model, tokenizer, rows, batch_size: int, max_length: int, device
 def metric_block(labels: np.ndarray, scores: np.ndarray, threshold: float) -> dict:
     machine_true = (labels == 1).astype(int)
     machine_pred = (scores >= threshold).astype(int)
+    both_classes = len(np.unique(machine_true)) == 2
     result = {
         "rows": int(len(labels)),
         "machine_rows": int(machine_true.sum()),
         "human_rows": int((1 - machine_true).sum()),
         "accuracy": float(accuracy_score(machine_true, machine_pred)),
-        "balanced_accuracy": float(balanced_accuracy_score(machine_true, machine_pred)),
+        "balanced_accuracy": float(balanced_accuracy_score(machine_true, machine_pred)) if both_classes else None,
         "f1_machine": float(f1_score(machine_true, machine_pred, zero_division=0)),
-        "mcc": float(matthews_corrcoef(machine_true, machine_pred)),
+        "mcc": float(matthews_corrcoef(machine_true, machine_pred)) if both_classes else None,
     }
-    if len(np.unique(machine_true)) == 2:
+    if both_classes:
         result["auroc"] = float(roc_auc_score(machine_true, scores))
         fpr, tpr, _ = roc_curve(machine_true, scores)
         result["fpr_at_90_machine_recall"] = float(np.interp(0.9, tpr, fpr)) if tpr.max() >= 0.9 else None
