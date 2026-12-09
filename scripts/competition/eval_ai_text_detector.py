@@ -100,6 +100,7 @@ def main() -> None:
     parser.add_argument("--threshold", type=float, default=0.5)
     parser.add_argument("--seed", type=int, default=20261209)
     parser.add_argument("--predictions", default=None)
+    parser.add_argument("--max-rows", type=int, default=None)
     args = parser.parse_args()
 
     torch.manual_seed(args.seed)
@@ -114,6 +115,8 @@ def main() -> None:
     except Exception:
         model = AutoModelForSequenceClassification.from_pretrained(args.model).to(device)
     rows = dataset.to_list()
+    if args.max_rows is not None:
+        rows = rows[: args.max_rows]
     scores = score_model(model, tokenizer, rows, args.batch_size, args.max_length, device)
     labels = np.asarray([row["label"] for row in rows], dtype=int)
 

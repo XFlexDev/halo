@@ -3,6 +3,7 @@
 import argparse
 import hashlib
 import json
+import math
 import re
 import zlib
 from pathlib import Path
@@ -182,12 +183,10 @@ def split_rows(dataframe: pd.DataFrame, seed: int, id_test_fraction: float) -> t
     dataframe["eval_group"] = dataframe.apply(assign_eval_group, axis=1)
     heldout = dataframe[dataframe["eval_group"] != "train_pool"]
     pool = dataframe[dataframe["eval_group"] == "train_pool"].copy()
-    sources = sorted(pool["src"].unique())
-    rng = pd.Series(sources).sample(frac=1.0, random_state=seed)
-    id_sources = set(rng.iloc[: max(1, int(len(rng) * id_test_fraction))])
-    id_test = pool[pool["src"].isin(id_sources)].copy()
+    bucket = pool["sha256"].map(lambda value: int(str(value)[:4], 16) / 0xFFFF)
+    id_test = pool[bucket < id_test_fraction].copy()
     id_test["eval_group"] = "in_distribution"
-    train = pool[~pool["src"].isin(id_sources)].copy()
+    train = pool[bucket >= id_test_fraction].copy()
     test = pd.concat([heldout, id_test], ignore_index=True)
     return train, test
 
@@ -212,6 +211,30 @@ def drop_test_overlap(train: pd.DataFrame, test: pd.DataFrame) -> tuple[pd.DataF
             keep.append(True)
     test = test[keep].copy()
     return test, {"exact_duplicates_dropped": exact_dropped, "near_duplicates_dropped": near_dropped}
+
+
+def cap_test_group(group: pd.DataFrame, max_rows: int, machine_to_human_ratio: float, seed: int) -> pd.DataFrame:
+    machine = group[group["label"] == 1]
+    human = group[group["label"] == 0]
+    if machine.empty or human.empty or machine_to_human_ratio <= 0:
+        return group.sample(n=min(len(group), max_rows), random_state=seed)
+    human_n = min(
+        len(human),
+        math.ceil(max_rows / (machine_to_human_ratio + 1)),
+        math.ceil(len(machine) / machine_to_human_ratio),
+    )
+    machine_n = min(len(machine), max_rows - human_n, math.floor(human_n * machine_to_human_ratio))
+    picked = [
+        machine.sample(n=machine_n, random_state=seed),
+        human.sample(n=human_n, random_state=seed),
+    ]
+    return pd.concat(picked, ignore_index=True)
+
+
+def cap_test_rows(test: pd.DataFrame, max_rows: int, machine_to_human_ratio: float, seed: int) -> pd.DataFrame:
+    return test.groupby("eval_group", group_keys=False).apply(
+        lambda group: cap_test_group(group, max_rows, machine_to_human_ratio, seed)
+    )
 
 
 def finalize(dataframe: pd.DataFrame, seed: int) -> pd.DataFrame:
@@ -240,6 +263,7 @@ def main() -> None:
     parser.add_argument("--machine-to-human-ratio", type=float, default=2.0)
     parser.add_argument("--id-test-fraction", type=float, default=0.03)
     parser.add_argument("--max-test-per-group", type=int, default=750)
+    parser.add_argument("--test-machine-to-human-ratio", type=float, default=2.0)
     parser.add_argument("--seed", type=int, default=20261209)
     args = parser.parse_args()
 
@@ -258,9 +282,7 @@ def main() -> None:
     train = balance_train_rows(train, args.machine_to_human_ratio, args.seed)
     test, dedup_report = drop_test_overlap(train, test)
     if args.max_test_per_group > 0:
-        test = test.groupby("eval_group", group_keys=False).apply(
-            lambda group: group.sample(n=min(len(group), args.max_test_per_group), random_state=args.seed)
-        )
+        test = cap_test_rows(test, args.max_test_per_group, args.test_machine_to_human_ratio, args.seed)
     train = finalize(train, args.seed)
     test = finalize(test, args.seed + 1)
 

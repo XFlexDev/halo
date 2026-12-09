@@ -56,7 +56,44 @@ def upload_dataset(dataset: Path) -> None:
     put_directory(dataset)
 
 
-def job_shell() -> str:
+def job_shell(smoke: bool = False) -> str:
+    if smoke:
+        commands = f"""echo '== baseline smoke eval =='
+  python scripts/competition/eval_ai_text_detector.py \\
+    --model {BASE_MODEL} \\
+    --dataset {DATASET_REMOTE} \\
+    --split test \\
+    --output {OUTPUT_REMOTE}/eval-base-smoke.json \\
+    --batch-size 16 \\
+    --max-length 1024 \\
+    --max-rows 64
+  echo '== training smoke =='
+  python scripts/training/classification.py {CONFIG} \\
+    --max_steps=5 \\
+    --eval_strategy=no \\
+    --save_strategy=no \\
+    --output_dir=/data/outputs/smoke"""
+    else:
+        commands = f"""echo '== baseline eval =='
+  python scripts/competition/eval_ai_text_detector.py \\
+    --model {BASE_MODEL} \\
+    --dataset {DATASET_REMOTE} \\
+    --split test \\
+    --output {OUTPUT_REMOTE}/eval-base.json \\
+    --predictions {OUTPUT_REMOTE}/predictions-base.jsonl \\
+    --batch-size 16 \\
+    --max-length 1024
+  echo '== training =='
+  python scripts/training/classification.py {CONFIG}
+  echo '== trained eval =='
+  python scripts/competition/eval_ai_text_detector.py \\
+    --model /data/outputs/kilogram-text-qwen3.5-9b-lora \\
+    --dataset {DATASET_REMOTE} \\
+    --split test \\
+    --output {OUTPUT_REMOTE}/eval-trained.json \\
+    --predictions {OUTPUT_REMOTE}/predictions-trained.jsonl \\
+    --batch-size 16 \\
+    --max-length 1024"""
     return f"""set -o pipefail
 mkdir -p {OUTPUT_REMOTE} /data/hf /data/tmp
 cd {REPO_REMOTE}
@@ -66,26 +103,7 @@ export HF_DATASETS_CACHE=/data/hf/datasets
 export TMPDIR=/data/tmp
 export TOKENIZERS_PARALLELISM=false
 (
-  echo '== baseline eval =='
-  python scripts/competition/eval_ai_text_detector.py \
-    --model {BASE_MODEL} \
-    --dataset {DATASET_REMOTE} \
-    --split test \
-    --output {OUTPUT_REMOTE}/eval-base.json \
-    --predictions {OUTPUT_REMOTE}/predictions-base.jsonl \
-    --batch-size 16 \
-    --max-length 1024
-  echo '== training =='
-  python scripts/training/classification.py {CONFIG}
-  echo '== trained eval =='
-  python scripts/competition/eval_ai_text_detector.py \
-    --model /data/outputs/kilogram-text-qwen3.5-9b-lora \
-    --dataset {DATASET_REMOTE} \
-    --split test \
-    --output {OUTPUT_REMOTE}/eval-trained.json \
-    --predictions {OUTPUT_REMOTE}/predictions-trained.jsonl \
-    --batch-size 16 \
-    --max-length 1024
+  {commands}
 ) 2>&1 | tee {OUTPUT_REMOTE}/job.log
 rc=${{PIPESTATUS[0]}}
 echo "$rc" > {OUTPUT_REMOTE}/job.exit
@@ -93,14 +111,14 @@ exit "$rc"
 """
 
 
-def launch(gpu: str, timeout_hours: float) -> None:
+def launch(gpu: str, timeout_hours: float, smoke: bool) -> None:
     app = modal.App.lookup(APP_NAME, create_if_missing=True)
     volume = modal.Volume.from_name(VOLUME_NAME, create_if_missing=True)
     image = modal.Image.from_registry(IMAGE)
     sandbox = modal.Sandbox.create(
         "bash",
         "-lc",
-        job_shell(),
+        job_shell(smoke=smoke),
         app=app,
         image=image,
         gpu=gpu,
@@ -136,6 +154,7 @@ def main() -> None:
     start = subparsers.add_parser("launch")
     start.add_argument("--gpu", default="H200")
     start.add_argument("--timeout-hours", type=float, default=8.0)
+    start.add_argument("--smoke", action="store_true")
 
     check = subparsers.add_parser("status")
     check.add_argument("sandbox_id")
@@ -148,7 +167,7 @@ def main() -> None:
         upload_repo(args.repo)
         upload_dataset(args.dataset)
     elif args.action == "launch":
-        launch(args.gpu, args.timeout_hours)
+        launch(args.gpu, args.timeout_hours, args.smoke)
     elif args.action == "status":
         status(args.sandbox_id)
     elif args.action == "download":
