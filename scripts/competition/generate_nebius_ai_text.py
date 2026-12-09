@@ -20,7 +20,7 @@ DEFAULT_MODELS = [
     "google/gemma-3-27b-it",
     "nvidia/Nemotron-3_5-Lightning",
     "deepseek-ai/DeepSeek-V4.1-Flash-1017",
-    "zai-org/GLM-5.3-Flash",
+    "zai-org/GLM-5.4",
 ]
 
 DOMAINS = [
@@ -88,7 +88,7 @@ def call_nebius(api_key: str, model: str, prompt: str, seed: int, timeout: int) 
         "messages": [{"role": "user", "content": prompt}],
         "temperature": 0.8,
         "top_p": 0.95,
-        "max_tokens": 700,
+        "max_tokens": 1200,
         "seed": seed,
         "chat_template_kwargs": {"enable_thinking": False},
     }
@@ -107,7 +107,10 @@ def call_nebius(api_key: str, model: str, prompt: str, seed: int, timeout: int) 
         try:
             with urllib.request.urlopen(request, timeout=timeout) as response:
                 payload = json.loads(response.read().decode())
-            return payload["choices"][0]["message"]["content"].strip()
+            content = payload["choices"][0]["message"].get("content")
+            if content is None:
+                raise RuntimeError("Nebius returned empty content")
+            return content.strip()
         except urllib.error.HTTPError as error:
             last_error = error
             if error.code not in {408, 409, 425, 429, 500, 502, 503, 504}:
@@ -161,9 +164,21 @@ def write_row(path: Path, row: dict, lock_path: Path) -> None:
 
 
 def generate_one(api_key: str, plan: dict) -> dict:
-    text = call_nebius(api_key, plan["model"], plan["prompt"], plan["seed"], timeout=120)
+    last_error = None
+    text = ""
+    for attempt in range(2):
+        try:
+            text = call_nebius(api_key, plan["model"], plan["prompt"], plan["seed"] + attempt * 1_000_000, timeout=120)
+        except RuntimeError as error:
+            last_error = error
+            continue
+        if len(text.split()) >= 40:
+            break
+        last_error = RuntimeError(f"Nebius row {plan['index']} returned only {len(text.split())} words")
+    else:
+        raise last_error
     if len(text.split()) < 40:
-        raise RuntimeError(f"Nebius row {plan['index']} returned only {len(text.split())} words")
+        raise last_error
     return {
         "text": text,
         "label": 1,
@@ -185,6 +200,7 @@ def main() -> None:
     parser.add_argument("--models", default=",".join(DEFAULT_MODELS))
     parser.add_argument("--workers", type=int, default=4)
     parser.add_argument("--seed", type=int, default=20261209)
+    parser.add_argument("--allow-failures", type=int, default=0)
     parser.add_argument("--dry-run", action="store_true")
     args = parser.parse_args()
 
@@ -222,8 +238,9 @@ def main() -> None:
     if failures:
         failure_path = output.with_suffix(output.suffix + ".failures.json")
         failure_path.write_text(json.dumps(failures, indent=2, ensure_ascii=False))
-        raise RuntimeError(f"{len(failures)} Nebius rows failed; details in {failure_path}")
-    print(json.dumps({"output": str(output), "rows": done}, indent=2))
+        if len(failures) > args.allow_failures:
+            raise RuntimeError(f"{len(failures)} Nebius rows failed; details in {failure_path}")
+    print(json.dumps({"output": str(output), "rows": done, "failures": len(failures)}, indent=2))
 
 
 if __name__ == "__main__":

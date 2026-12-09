@@ -155,13 +155,23 @@ def balance_train_rows(dataframe: pd.DataFrame, machine_to_human_ratio: float, s
     return pd.concat([human, mage_machine, generated], ignore_index=True)
 
 
+def eval_control_bucket(sha256: str) -> int:
+    return int(str(sha256)[:2], 16) % 4
+
+
 def assign_eval_group(row: pd.Series) -> str:
     if row["mage_split"] == "generated" and row["generator_family"] in HELD_OUT_NEBIUS_FAMILIES:
         return "nebius_heldout_generator"
     if row["label"] == 1 and row["generator_family"] in HELD_OUT_MACHINE_FAMILIES:
         return "mage_heldout_generator"
-    if row["label"] == 0 and row["domain"] in HELD_OUT_HUMAN_DOMAINS:
+    if row["domain"] in HELD_OUT_HUMAN_DOMAINS:
         return "mage_heldout_domain"
+    if row["label"] == 0 and row["mage_split"] in {"validation", "test"}:
+        bucket = eval_control_bucket(row["sha256"])
+        if bucket == 0:
+            return "nebius_heldout_generator"
+        if bucket == 1:
+            return "mage_heldout_generator"
     if row["mage_split"] in {"validation", "test"}:
         return "mage_public"
     return "train_pool"

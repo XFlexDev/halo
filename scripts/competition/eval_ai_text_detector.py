@@ -16,7 +16,7 @@ from sklearn.metrics import (
     roc_auc_score,
     roc_curve,
 )
-from transformers import AutoModelForSequenceClassification, AutoTokenizer
+from transformers import AutoModelForSequenceClassification, AutoPeftModelForSequenceClassification, AutoTokenizer
 
 
 def positive_class_index(config) -> int:
@@ -96,7 +96,7 @@ def main() -> None:
     parser.add_argument("--split", default="test")
     parser.add_argument("--output", required=True)
     parser.add_argument("--batch-size", type=int, default=16)
-    parser.add_argument("--max-length", type=int, default=2048)
+    parser.add_argument("--max-length", type=int, default=1024)
     parser.add_argument("--threshold", type=float, default=0.5)
     parser.add_argument("--seed", type=int, default=20261209)
     parser.add_argument("--predictions", default=None)
@@ -109,7 +109,10 @@ def main() -> None:
     else:
         dataset = load_dataset(args.dataset)[args.split]
     tokenizer = AutoTokenizer.from_pretrained(args.model)
-    model = AutoModelForSequenceClassification.from_pretrained(args.model).to(device)
+    try:
+        model = AutoPeftModelForSequenceClassification.from_pretrained(args.model).to(device)
+    except Exception:
+        model = AutoModelForSequenceClassification.from_pretrained(args.model).to(device)
     rows = dataset.to_list()
     scores = score_model(model, tokenizer, rows, args.batch_size, args.max_length, device)
     labels = np.asarray([row["label"] for row in rows], dtype=int)

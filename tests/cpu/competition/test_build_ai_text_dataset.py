@@ -42,3 +42,24 @@ def test_exact_test_overlap_is_dropped():
     kept, report = build.drop_test_overlap(train, test)
     assert kept.empty
     assert report["exact_duplicates_dropped"] == 1
+
+
+def test_heldout_groups_include_machine_and_human_controls(monkeypatch):
+    def row(label, domain, split, family="gpt"):
+        text = f"row {label} {domain} {split} {family}"
+        return pd.Series(
+            {
+                "label": label,
+                "domain": domain,
+                "mage_split": split,
+                "generator_family": family,
+                "sha256": build.normalized_sha256(text),
+            }
+        )
+
+    assert build.assign_eval_group(row(1, "hswag", "train")) == "mage_heldout_domain"
+    monkeypatch.setattr(build, "eval_control_bucket", lambda sha256: 0)
+    assert build.assign_eval_group(row(0, "yelp", "validation")) == "nebius_heldout_generator"
+    monkeypatch.setattr(build, "eval_control_bucket", lambda sha256: 1)
+    assert build.assign_eval_group(row(0, "yelp", "test")) == "mage_heldout_generator"
+    assert build.assign_eval_group(row(1, "yelp", "train", "flan_t5")) == "mage_heldout_generator"
