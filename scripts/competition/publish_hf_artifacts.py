@@ -34,9 +34,10 @@ Kilogram AI-text detection combines MAGE human and machine text with fresh open-
 ## Splits
 
 - train: {rows.get("train", "unknown")} rows
+- validation: {rows.get("validation", "unknown")} rows
 - test: {rows.get("test", "unknown")} rows
 
-The test split carries `eval_group` metadata for public MAGE rows, in-distribution rows, held-out MAGE generators, held-out human domains, and held-out Nebius generators. The build script removes exact test/train duplicates and drops test rows whose hashed text shingles overlap training rows.
+Validation rows come only from the training pool and are used for checkpoint selection. The test split carries `eval_group` metadata for public MAGE rows, in-distribution rows, held-out MAGE generators, held-out human domains, and held-out Nebius generators. The build script removes exact test/train duplicates and drops test rows whose hashed text shingles overlap training rows.
 
 ## Provenance
 

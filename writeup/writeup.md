@@ -1,4 +1,4 @@
-# Kilogram: one detector for machine text, images and video
+# Kilogram detection across text, images and video
 
 Kilogram post-trains Qwen/Qwen3.5-9B with Halo into a machine-text classifier and connects that classifier with the existing Kilogram image detector. Video is scored frame by frame through the image detector. The text result is measured on a 3,273-row test split that separates public MAGE data, unseen MAGE generators, unseen human domains, in-distribution text and fresh held-out open-model generations.
 
@@ -18,7 +18,7 @@ The competition contribution is the text post-training dataset, recipe, evaluati
 
 MAGE supplied human-written and machine-generated English text. Nebius Token Factory generated 770 fresh machine-text rows with six open models: Qwen3.8-27B, gpt-oss-120b, Gemma 3 27B IT, Nemotron 3.5 Lightning, DeepSeek V4.1 Flash and GLM 5.4. The exact prompts, generator, domain, language and content hash are stored in the dataset metadata.
 
-The final dataset has 64,443 training rows and 3,273 test rows. Exact duplicates were removed, and 54,756 near-duplicates were dropped with a normalized SimHash check. Gemma and GLM generations were kept out of training so the eval can measure generator transfer. MAGE's Flan-T5, T0 and OPT-IML families and the HellaSwag and SciGen human domains were also held out. A stratified 500-row validation subset was used only for checkpoint selection; all reported numbers use the full test split.
+The final dataset has 63,943 training rows, 500 validation rows and 3,273 test rows. Exact duplicates were removed, and 54,756 near-duplicates were dropped with a normalized SimHash check. Gemma and GLM generations were kept out of training so the eval can measure generator transfer. MAGE's Flan-T5, T0 and OPT-IML families and the HellaSwag and SciGen human domains were also held out. A deterministic 500-row validation split came from the training pool and was used only for checkpoint selection; no validation row comes from the test split, and all reported numbers use the full test split.
 
 The Halo recipe trains a rank-32 LoRA adapter on all attention and MLP projections of Qwen/Qwen3.5-9B for 2,000 steps. The effective batch is 32 sequences of at most 1,024 tokens, with bf16 training on one H200. Machine-generated text is label 1 and human-written text is label 0.
 
