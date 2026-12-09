@@ -17,7 +17,7 @@ def dataset_card(report: dict) -> str:
     rows = report.get("rows", {})
     labels = report.get("label_semantics", {})
     return f"""---
-license: apache-2.0
+license: other
 task_categories:
   - text-classification
 language:
@@ -41,7 +41,7 @@ Validation rows come only from the training pool and are used for checkpoint sel
 
 ## Provenance
 
-MAGE: `yaful/MAGE`. Fresh generations: Nebius Token Factory open models listed in the competition repository's generation script.
+MAGE: `yaful/MAGE`. Fresh generations: Nebius Token Factory open models listed in the competition repository's generation script. Use of the rows is subject to the upstream model and dataset terms as well as this card.
 """
 
 
