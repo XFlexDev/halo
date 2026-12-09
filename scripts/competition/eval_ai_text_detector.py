@@ -112,10 +112,14 @@ def main() -> None:
     else:
         dataset = load_dataset(args.dataset)[args.split]
     tokenizer = AutoTokenizer.from_pretrained(args.model)
+    if tokenizer.pad_token is None:
+        tokenizer.pad_token = tokenizer.eos_token
     try:
         model = AutoPeftModelForSequenceClassification.from_pretrained(args.model).to(device)
     except Exception:
         model = AutoModelForSequenceClassification.from_pretrained(args.model).to(device)
+    if getattr(model.config, "pad_token_id", None) is None:
+        model.config.pad_token_id = tokenizer.pad_token_id
     rows = dataset.to_list()
     if args.max_rows is not None:
         rows = rows[: args.max_rows]
