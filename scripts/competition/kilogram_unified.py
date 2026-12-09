@@ -41,7 +41,9 @@ def load_image_module(repo_id: str, revision: str | None, token: str | None):
 
 
 def aggregate_frame_scores(frame_results: list[dict]) -> dict:
-    scores = np.asarray([row["model_score_ai"] for row in frame_results], dtype=np.float64)
+    scores = np.asarray(
+        [row.get("model_score_ai", row.get("machine_score")) for row in frame_results], dtype=np.float64
+    )
     ai_share = float((scores >= 0.5).mean())
     mean_score = float(scores.mean())
     max_score = float(scores.max())

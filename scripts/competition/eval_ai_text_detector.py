@@ -65,14 +65,14 @@ def batched_indices(length: int, batch_size: int):
 
 def score_model(model, tokenizer, rows, batch_size: int, max_length: int, device: torch.device) -> np.ndarray:
     positive_index = positive_class_index(model.config)
-    scores = []
+    order = sorted(range(len(rows)), key=lambda index: len(rows[index]["text"]))
+    ordered_scores = []
     model.eval()
     with torch.no_grad():
-        for start, end in batched_indices(len(rows), batch_size):
-            batch = rows[start:end]
-            texts = batch["text"] if isinstance(batch, dict) else [row["text"] for row in batch]
+        for start, end in batched_indices(len(order), batch_size):
+            batch = [rows[index] for index in order[start:end]]
             encoded = tokenizer(
-                texts,
+                [row["text"] for row in batch],
                 padding=True,
                 truncation=True,
                 max_length=max_length,
@@ -81,8 +81,10 @@ def score_model(model, tokenizer, rows, batch_size: int, max_length: int, device
             encoded = {key: value.to(device) for key, value in encoded.items()}
             logits = model(**encoded).logits
             probabilities = torch.softmax(logits.float(), dim=-1)
-            scores.extend(probabilities[:, positive_index].cpu().numpy().tolist())
-    return np.asarray(scores, dtype=np.float64)
+            ordered_scores.extend(probabilities[:, positive_index].cpu().numpy().tolist())
+    scores = np.empty(len(rows), dtype=np.float64)
+    scores[np.asarray(order, dtype=int)] = np.asarray(ordered_scores, dtype=np.float64)
+    return scores
 
 
 def metric_block(labels: np.ndarray, scores: np.ndarray, threshold: float) -> dict:

@@ -28,7 +28,7 @@ track: "ft-hf"
 # Best-use tracks this project also enters, one per partner platform you used:
 #   modal, baseten, nebius (Token Factory), openrouter, firecrawl, lovable, white-circle
 # They aren't separate projects. Each is judged on its own.
-partner_tracks: ["nebius"]
+partner_tracks: ["nebius", "modal"]
 
 # One line naming what you did, for example "Fused MoE router removes two host syncs per layer".
 title: "Kilogram detector for machine-generated text, images and video"
@@ -55,10 +55,10 @@ base_commit: "f46dfdbb0bd1217101ed308fd449485d0602d01e"
 # With a reference row, this is its `compare.py measure` command at one point, or the trainer's launch line of
 # an rl or weight-sync row (README, "Measuring an optimization").
 run:
-  command: ""       # ONE command that reproduces your result
-  config: ""        # path of the configuration it uses, if any
+  command: "bash scripts/competition/evaluate_model.sh KreatixLabs/kilogram-text-qwen3.5-9b-halo 20261209 /tmp/kilogram-ai-text-eval.json"       # ONE command that reproduces your result
+  config: "examples/classification/qwen3_5/clf-qwen3.5-9b-kilogram-text-lora.yaml"        # path of the configuration it uses, if any
   gpus: 1           # GPUs it needs, 1 to 8, on one node
-  hardware: ""      # GPU type you measured on: H100 | H200 | B200 | B300 | RTX 6000 PRO. You are ranked per type.
+  hardware: "H200"      # GPU type you measured on: H100 | H200 | B200 | B300 | RTX 6000 PRO. You are ranked per type.
   minutes: null     # how long the command takes on that hardware
 
 # ------------------------------------------------------------------------------------------------------------
@@ -103,15 +103,15 @@ optimization:
 # 5. Post-training tracks                                                                         (ft-* only)
 # ------------------------------------------------------------------------------------------------------------
 finetune:
-  checkpoint: ""        # HuggingFace repo with your checkpoint or adapter. Private while you work;
+  checkpoint: "https://huggingface.co/KreatixLabs/kilogram-text-qwen3.5-9b-halo"        # HuggingFace repo with your checkpoint or adapter. Private while you work;
                         # make it public for your final submission.
   recipe: "examples/classification/qwen3_5/clf-qwen3.5-9b-kilogram-text-lora.yaml"            # path of the Halo config you trained with
-  command: ""           # the training command you ran. Its seed goes in result.seed.
-  dataset: ""           # where your FULL training dataset is, on HuggingFace
+  command: "python scripts/training/classification.py examples/classification/qwen3_5/clf-qwen3.5-9b-kilogram-text-lora.yaml"           # the training command you ran. Its seed goes in result.seed.
+  dataset: "https://huggingface.co/datasets/KreatixLabs/kilogram-halo-ai-text"           # where your FULL training dataset is, on HuggingFace
   dataset_code: "scripts/competition/build_ai_text_dataset.py"      # path of the code that generated it
-  generated_with: []    # models that generated the data, each as "<service>: <model>"
-  eval_command: ""      # ONE command that scores a model. We run it on the base model and on yours, 3 seeds.
-  eval_data: ""         # where your eval data is. Scores for the base model and yours go in result.baseline/.value
+  generated_with: ["Nebius Token Factory: Qwen/Qwen3.8-27B", "Nebius Token Factory: openai/gpt-oss-120b", "Nebius Token Factory: google/gemma-3-27b-it", "Nebius Token Factory: nvidia/Nemotron-3_5-Lightning", "Nebius Token Factory: deepseek-ai/DeepSeek-V4.1-Flash-1017", "Nebius Token Factory: zai-org/GLM-5.4"]    # models that generated the data, each as "<service>: <model>"
+  eval_command: "bash scripts/competition/evaluate_model.sh Qwen/Qwen3.5-9B 20261209 /tmp/kilogram-ai-text-eval.json"      # ONE command that scores a model. We run it on the base model and on yours, 3 seeds.
+  eval_data: "https://huggingface.co/datasets/KreatixLabs/kilogram-halo-ai-text (test split)"         # where your eval data is. Scores for the base model and yours go in result.baseline/.value
   post: ""              # FOR YOUR FINAL SUBMISSION: address of your post on X (https://x.com/<you>/status/<number>)
                         # about what you fine-tuned with Halo, with a link to your writeup
 
@@ -121,7 +121,7 @@ finetune:
 # Every platform you list must also be in the "Platforms used" section of your writeup: what ran where, how
 # much, and why. A platform you don't disclose there can't count toward its partner's track.
 partner:
-  used: "Nebius Token Factory generated fresh machine-text training examples."          # which partner platforms you used, and for what
+  used: "Nebius Token Factory generated fresh machine-text training examples; Modal ran the Halo H200 training and evaluation jobs."          # which partner platforms you used, and for what
   url: ""           # where to look at what you built, for example a demo
   video: ""
 
@@ -150,7 +150,7 @@ final_review: false
 #      https://huggingface.co/ address here. An archive under 10 MB can be committed instead: list its path,
 #      for example trajectories.tar.gz.
 trajectories: []
-builds_on: []       # anyone else's published work you reused. You only get credit for what you add on top.
+builds_on: ["https://huggingface.co/yaful/MAGE", "https://huggingface.co/Qwen/Qwen3.5-9B", "https://huggingface.co/KreatixLabs/kilogram"]       # anyone else's published work you reused. You only get credit for what you add on top.
 writeup: ""         # address of your writeup on your HuggingFace Space or on Lovable, open to anyone
                     # without signing in. Required with final_review: true. Keep it online until results
                     # are out. Cover: what you did and why, method, results, how to
@@ -158,8 +158,8 @@ writeup: ""         # address of your writeup on your HuggingFace Space or on Lo
                     # a "Platforms used" section.
 artifacts: []       # paths with logs, traces or profiles
 agents: [{name: "Devin", model: "Cognition Devin"}]          # coding agents used: - {name: "Claude Code", model: "..."}
-notes: ""           # free form: anything else the judges should know
-limitations: ""     # free form: where it does not help, what it costs, what you did not test
+notes: "The 500-row validation subset is used only for checkpoint selection during training; reported evaluation uses the full 3,273-row test split. SynthID was considered but not used because it is watermark-specific rather than a general AI-text signal."           # free form: anything else the judges should know
+limitations: "Video scoring is an unvalidated frame-level heuristic over the image detector and requires opencv-python at inference time. The text detector is English-heavy with a small Finnish slice, and calibration may shift on domains or generators outside the eval slices."     # free form: where it does not help, what it costs, what you did not test
 # Name the exact model you worked on as `model` under `extra`, by its Hub ID: submissions are compared on the same
 # model and GPU type. If you measured with a reference row, also name it as `reference_row`.
 # Every value under `extra` is a quoted string.
