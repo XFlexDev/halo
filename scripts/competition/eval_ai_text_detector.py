@@ -8,6 +8,7 @@ from pathlib import Path
 import numpy as np
 import torch
 from datasets import load_dataset, load_from_disk
+from huggingface_hub import hf_hub_download
 from peft import AutoPeftModelForSequenceClassification
 from sklearn.metrics import (
     accuracy_score,
@@ -18,6 +19,24 @@ from sklearn.metrics import (
     roc_curve,
 )
 from transformers import AutoModelForSequenceClassification, AutoTokenizer
+
+
+def load_tokenizer(model_path: str):
+    try:
+        return AutoTokenizer.from_pretrained(model_path)
+    except Exception as first_error:
+        try:
+            if Path(model_path).exists():
+                adapter_config = json.loads((Path(model_path) / "adapter_config.json").read_text())
+            else:
+                config_path = hf_hub_download(model_path, "adapter_config.json")
+                adapter_config = json.loads(Path(config_path).read_text())
+            base_model = adapter_config.get("base_model_name_or_path")
+            if base_model:
+                return AutoTokenizer.from_pretrained(base_model)
+        except Exception:
+            pass
+        raise first_error
 
 
 def record_pad_token_id(config, token_id: int) -> None:
@@ -121,7 +140,7 @@ def main() -> None:
         dataset = load_from_disk(args.dataset)[args.split]
     else:
         dataset = load_dataset(args.dataset)[args.split]
-    tokenizer = AutoTokenizer.from_pretrained(args.model)
+    tokenizer = load_tokenizer(args.model)
     if tokenizer.pad_token is None:
         tokenizer.pad_token = tokenizer.eos_token
     try:

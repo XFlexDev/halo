@@ -85,9 +85,14 @@ def job_shell(smoke: bool = False) -> str:
     --max-length 1024
   echo '== training =='
   python scripts/training/classification.py {CONFIG}
+  echo '== select best checkpoint =='
+  python scripts/competition/select_best_checkpoint.py \\
+    /data/outputs/kilogram-text-qwen3.5-9b-lora \\
+    /data/outputs/final-adapter \\
+    --tokenizer {BASE_MODEL}
   echo '== trained eval =='
   python scripts/competition/eval_ai_text_detector.py \\
-    --model /data/outputs/kilogram-text-qwen3.5-9b-lora \\
+    --model /data/outputs/final-adapter \\
     --dataset {DATASET_REMOTE} \\
     --split test \\
     --output {OUTPUT_REMOTE}/eval-trained.json \\
@@ -95,7 +100,7 @@ def job_shell(smoke: bool = False) -> str:
     --batch-size 16 \\
     --max-length 1024"""
     return f"""set -o pipefail
-mkdir -p {OUTPUT_REMOTE} /data/hf /data/tmp
+mkdir -p {OUTPUT_REMOTE} /data/hf
 cd {REPO_REMOTE}
 export PYTHONPATH={REPO_REMOTE}
 export HF_HOME=/data/hf
@@ -113,6 +118,7 @@ exit "$rc"
 
 def launch(gpu: str, timeout_hours: float, smoke: bool) -> None:
     app = modal.App.lookup(APP_NAME, create_if_missing=True)
+    remove_remote("/outputs")
     volume = modal.Volume.from_name(VOLUME_NAME, create_if_missing=True)
     image = modal.Image.from_registry(IMAGE)
     sandbox = modal.Sandbox.create(
