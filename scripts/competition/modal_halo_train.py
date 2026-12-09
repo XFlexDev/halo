@@ -100,9 +100,9 @@ cd {REPO_REMOTE}
 export PYTHONPATH={REPO_REMOTE}
 export HF_HOME=/data/hf
 export HF_DATASETS_CACHE=/data/hf/datasets
-export TMPDIR=/data/tmp
 export TOKENIZERS_PARALLELISM=false
 (
+  set -e
   {commands}
 ) 2>&1 | tee {OUTPUT_REMOTE}/job.log
 rc=${{PIPESTATUS[0]}}

@@ -8,6 +8,7 @@ from pathlib import Path
 import numpy as np
 import torch
 from datasets import load_dataset, load_from_disk
+from peft import AutoPeftModelForSequenceClassification
 from sklearn.metrics import (
     accuracy_score,
     balanced_accuracy_score,
@@ -16,7 +17,7 @@ from sklearn.metrics import (
     roc_auc_score,
     roc_curve,
 )
-from transformers import AutoModelForSequenceClassification, AutoPeftModelForSequenceClassification, AutoTokenizer
+from transformers import AutoModelForSequenceClassification, AutoTokenizer
 
 
 def positive_class_index(config) -> int:
