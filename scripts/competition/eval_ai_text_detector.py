@@ -40,8 +40,9 @@ def score_model(model, tokenizer, rows, batch_size: int, max_length: int, device
     with torch.no_grad():
         for start, end in batched_indices(len(rows), batch_size):
             batch = rows[start:end]
+            texts = batch["text"] if isinstance(batch, dict) else [row["text"] for row in batch]
             encoded = tokenizer(
-                batch["text"],
+                texts,
                 padding=True,
                 truncation=True,
                 max_length=max_length,
