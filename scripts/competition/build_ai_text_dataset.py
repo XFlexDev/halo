@@ -19,7 +19,7 @@ MAGE_FILES = {
 
 HELD_OUT_MACHINE_FAMILIES = {"flan_t5", "t0", "opt_iml"}
 HELD_OUT_HUMAN_DOMAINS = {"hswag", "sci_gen"}
-HELD_OUT_NEBIUS_FAMILIES = {"glm", "gemma"}
+HELD_OUT_NEBIUS_FAMILIES = {"glm", "gemma", "kimi", "minimax"}
 
 
 def normalized_text(text: str) -> str:
