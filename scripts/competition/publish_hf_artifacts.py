@@ -11,6 +11,7 @@ from huggingface_hub import HfApi
 
 DATASET_REPO = "KreatixLabs/kilogram-halo-ai-text"
 MODEL_REPO = "KreatixLabs/kilogram-text-qwen3.5-9b-halo"
+TRAINVAL_DATASET_REPO = "KreatixLabs/kilogram-halo-ai-text-trainval"
 
 
 def dataset_card(report: dict) -> str:
@@ -145,8 +146,10 @@ def publish_model(adapter_dir: Path, repo_id: str, token: str, private: bool, me
 def main() -> None:
     parser = argparse.ArgumentParser()
     parser.add_argument("--dataset-dir", type=Path, required=True)
+    parser.add_argument("--trainval-dataset-dir", type=Path, required=True)
     parser.add_argument("--adapter-dir", type=Path, required=True)
     parser.add_argument("--dataset-repo", default=DATASET_REPO)
+    parser.add_argument("--trainval-dataset-repo", default=TRAINVAL_DATASET_REPO)
     parser.add_argument("--model-repo", default=MODEL_REPO)
     parser.add_argument("--metrics-json", type=Path, default=None)
     parser.add_argument("--public", action="store_true")
@@ -158,9 +161,20 @@ def main() -> None:
         raise RuntimeError(f"{args.token_env} is not set")
     private = not args.public
     publish_dataset(args.dataset_dir, args.dataset_repo, token, private)
+    publish_dataset(args.trainval_dataset_dir, args.trainval_dataset_repo, token, private)
     publish_model(args.adapter_dir, args.model_repo, token, private, args.metrics_json)
     visibility = "public" if args.public else "private"
-    print(json.dumps({"dataset": args.dataset_repo, "model": args.model_repo, "visibility": visibility}, indent=2))
+    print(
+        json.dumps(
+            {
+                "dataset": args.dataset_repo,
+                "trainval_dataset": args.trainval_dataset_repo,
+                "model": args.model_repo,
+                "visibility": visibility,
+            },
+            indent=2,
+        )
+    )
 
 
 if __name__ == "__main__":
