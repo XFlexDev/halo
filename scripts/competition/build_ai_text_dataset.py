@@ -115,6 +115,14 @@ def standardize_mage(dataframe: pd.DataFrame) -> pd.DataFrame:
     return rows
 
 
+def generated_family(generator: str) -> str:
+    name = generator.split("/")[-1].lower()
+    for prefix in ("gpt-oss", "deepseek", "nemotron", "qwen", "gemma", "glm", "minimax", "kimi"):
+        if name.startswith(prefix):
+            return prefix.replace("-", "_")
+    return re.split(r"[-_]", name, maxsplit=1)[0]
+
+
 def standardize_generated(dataframe: pd.DataFrame) -> pd.DataFrame:
     rows = dataframe.copy()
     rows["text"] = rows["text"].astype(str)
@@ -122,6 +130,8 @@ def standardize_generated(dataframe: pd.DataFrame) -> pd.DataFrame:
     rows["src"] = rows["src"].astype(str)
     rows["generator_family"] = rows["generator_family"].astype(str).str.lower()
     rows["generator"] = rows["generator"].astype(str)
+    generated = rows["generator"].str.contains("/", regex=False)
+    rows.loc[generated, "generator_family"] = rows.loc[generated, "generator"].map(generated_family)
     rows["domain"] = rows["domain"].astype(str)
     rows["modality"] = "text"
     rows["lang"] = rows.get("lang", "en")
