@@ -107,7 +107,7 @@ finetune:
                         # make it public for your final submission.
   recipe: "examples/classification/qwen3_5/clf-qwen3.5-9b-kilogram-text-lora.yaml"            # path of the Halo config you trained with
   command: "python scripts/training/classification.py examples/classification/qwen3_5/clf-qwen3.5-9b-kilogram-text-lora.yaml"           # the training command you ran. Its seed goes in result.seed.
-  dataset: "https://huggingface.co/datasets/KreatixLabs/kilogram-halo-ai-text"           # where your FULL training dataset is, on HuggingFace
+  dataset: "https://huggingface.co/datasets/KreatixLabs/kilogram-halo-ai-text-trainval"           # where your FULL training dataset is, on HuggingFace
   dataset_code: "scripts/competition/build_ai_text_dataset.py"      # path of the code that generated it
   generated_with: ["Nebius Token Factory: Qwen/Qwen3.8-27B", "Nebius Token Factory: openai/gpt-oss-120b", "Nebius Token Factory: google/gemma-3-27b-it", "Nebius Token Factory: nvidia/Nemotron-3_5-Lightning", "Nebius Token Factory: deepseek-ai/DeepSeek-V4.1-Flash-1017", "Nebius Token Factory: zai-org/GLM-5.4", "Nebius Token Factory: MiniMaxAI/MiniMax-M3", "Nebius Token Factory: moonshotai/Kimi-K3.1-Pro", "Nebius Token Factory: zai-org/GLM-5.2"]    # models that generated the data, each as "<service>: <model>"
   eval_command: "bash scripts/competition/evaluate_model.sh Qwen/Qwen3.5-9B 20261209 /tmp/kilogram-ai-text-eval.json"      # ONE command that scores a model. We run it on the base model and on yours, 3 seeds.

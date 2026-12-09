@@ -26,7 +26,7 @@ REPRODUCTION_DETAILS_PLACEHOLDER
 
 ## Reproduce
 
-Train the adapter:
+The public training view is `KreatixLabs/kilogram-halo-ai-text-trainval`; the submitted recipe reads it directly from Hugging Face. Train the adapter:
 
 ```bash
 python scripts/training/classification.py examples/classification/qwen3_5/clf-qwen3.5-9b-kilogram-text-lora.yaml
