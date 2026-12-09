@@ -5,41 +5,40 @@ update this file in the same commit as the manifest, and state no number here th
 
 ## Track
 
-- Track: <!-- for example opt-gemma or ft-gpt-oss -->
-- Model: <!-- its Hub ID, for example openai/gpt-oss-20b: the same value as extra.model in submission.yaml -->
+- Track: ft-hf
+- Model: Qwen/Qwen3.5-9B
 - Category (optimization tracks): <!-- data-processing | tokenization | sft-step-time | async-rl | weight-sync | other -->
 - Reference row (optimization tracks): <!-- the row ID, the same value as extra.reference_row in submission.yaml -->
-- Best-use tracks: <!-- modal, baseten, nebius, openrouter, firecrawl, lovable, white-circle, or none -->
-- Team lead: <!-- @github-handle -->
-- Branch of the public fork that holds the final code: <!-- for example work -->
+- Best-use tracks: nebius
+- Team lead: @XFlexDev
+- Branch of the public fork that holds the final code: work
 
 ## What changed and why
 
-<!-- Three to six sentences: what you changed, where in Halo, and why it is better. -->
+Kilogram is a detector for machine-generated media. This submission adds a text detector recipe for Qwen/Qwen3.5-9B, a dataset builder that combines MAGE with fresh text generated through Nebius Token Factory, and an evaluator that reports generalization by held-out generator and domain. It also adds a unified Kilogram interface in which text uses the post-trained classifier, images use the existing Kilogram image detector, and videos are scored frame by frame through the image detector. The result is not measured yet.
 
 ## Result
 
-<!-- The headline number without and with your change, the unit, and the conditions that fix it: GPU type and
-count, model, sequence length, batch size, seed, repeats. Then one line per measured point, slowdowns included. -->
+No measured result yet.
 
 ## How to reproduce
 
 ```bash
-# the one command from run.command in submission.yaml
+# not set yet
 ```
 
-<!-- GPUs it needs, the GPU type you measured on, and how many minutes it takes. -->
+The training hardware and runtime are not measured yet.
 
 ## What it builds on
 
-<!-- Anyone else's published work you reused, with links, or "nothing". The same entries as builds_on. -->
+Not filled yet.
 
 ## Limits
 
-<!-- Where it does not help, what it costs, what you did not test. -->
+The detector has not been trained or evaluated yet. The video aggregation rule is not validated.
 
 ## Acknowledgment
 
 <!-- Filled once per participant, after reading the Competition Terms and the README of this branch. -->
 
-- Rules read and accepted by: <!-- @github-handle, YYYY-MM-DD -->
+- Rules read and accepted by: @XFlexDev, 2026-12-09
