@@ -15,19 +15,19 @@ update this file in the same commit as the manifest, and state no number here th
 
 ## What changed and why
 
-Kilogram is a detector for machine-generated media. This submission adds a text detector recipe for Qwen/Qwen3.5-9B, a dataset builder that combines MAGE with fresh text generated through Nebius Token Factory, and an evaluator that reports generalization by held-out generator and domain. It also adds a unified Kilogram interface in which text uses the post-trained classifier, images use the existing Kilogram image detector, and videos are scored frame by frame through the image detector. The result is not measured yet.
+Kilogram is a detector for machine-generated media. This submission adds a text detector recipe for Qwen/Qwen3.5-9B, a dataset builder that combines MAGE with fresh text generated through Nebius Token Factory, and an evaluator that reports generalization by held-out generator and domain. It also adds a unified Kilogram interface in which text uses the post-trained classifier, images use the existing Kilogram image detector, and videos are scored frame by frame through the image detector. The text detector is measured on a 3,678-row test split with in-distribution, public, held-out-domain, held-out-generator and fresh open-model slices.
 
 ## Result
 
-No measured result yet.
+Mean AUROC across three evaluation seeds is 0.9828566552855612 for the trained adapter and 0.46359132871524783 for the untrained base model. At the fixed 0.5 machine threshold, the trained adapter reaches accuracy 0.9176182707993474, balanced accuracy 0.9274061990212074, machine-class F1 0.935627788400255, MCC 0.8273715007826133 and false-positive rate 0.044861337683523655 at 90% machine recall.
 
 ## How to reproduce
 
 ```bash
-# not set yet
+bash scripts/competition/evaluate_model.sh KreatixLabs/kilogram-text-qwen3.5-9b-halo 20261209 /tmp/kilogram-ai-text-eval.json
 ```
 
-The training hardware and runtime are not measured yet.
+Training used one Modal H200. The trainer elapsed 1 hour 48 minutes 9 seconds for 2,000 steps. The evaluation command takes about five minutes on one H200 when the base model is already cached.
 
 ## What it builds on
 

@@ -2,7 +2,17 @@
 
 Kilogram post-trains Qwen/Qwen3.5-9B with Halo into a machine-text classifier and connects that classifier with the existing Kilogram image detector. Video is scored frame by frame through the image detector. The text result is measured on a 3,678-row test split that separates public MAGE data, unseen MAGE generators, unseen human domains, in-distribution text and fresh held-out open-model generations.
 
-RESULTS_PLACEHOLDER
+The trained adapter reached mean AUROC 0.9829 across three evaluation seeds on the 3,678-row test split. The untrained base model reached mean AUROC 0.4636 on the same rows. At the fixed 0.5 machine threshold, the adapter reached accuracy 0.9176, balanced accuracy 0.9274, machine-class F1 0.9356, MCC 0.8274 and false-positive rate 0.0449 at 90% machine recall. The three trained runs were identical because trained-model inference is deterministic; the base-model spread comes from its untrained classification head, whose initialization follows the evaluation seed.
+
+| test slice | rows | accuracy | balanced accuracy | AUROC | false-positive rate at 90% machine recall |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| in-distribution | 750 | 0.9707 | 0.9750 | 0.9976 | 0.0000 |
+| MAGE public | 750 | 0.9520 | 0.9550 | 0.9910 | 0.0080 |
+| MAGE held-out domain | 750 | 0.9133 | 0.9010 | 0.9712 | 0.0560 |
+| MAGE held-out generator | 750 | 0.8000 | 0.8460 | 0.9760 | 0.0800 |
+| Nebius held-out generator | 678 | 0.9558 | 0.9635 | 0.9951 | 0.0044 |
+
+The held-out MAGE generator slice has the lowest thresholded accuracy even though its AUROC is 0.9760. The fixed threshold is conservative there; lowering it would recover more machine text at the cost of more human false positives.
 
 ## What was built
 
@@ -16,13 +26,13 @@ The competition contribution is the text post-training dataset, recipe, evaluati
 
 ## Method
 
-MAGE supplied human-written and machine-generated English text. Nebius Token Factory generated 1,040 usable machine-text rows with ten open models. Qwen3.8-27B, gpt-oss-120b, Nemotron 3.5 Lightning and DeepSeek V4.1 Flash rows could enter training; Gemma 3 27B IT, GLM 5.4, GLM 5.2, Kimi K3.1 Pro and MiniMax M3 rows were reserved for evaluation. The prompt templates are in the generation code; generator, domain, language and content hash are stored in the dataset metadata.
+MAGE supplied human-written and machine-generated English text. Nebius Token Factory generated 1,040 usable machine-text rows with ten open models. Qwen3.8-27B, gpt-oss-120b, Nemotron 3.5 Lightning and DeepSeek V4.1 Flash rows were eligible for training; Gemma 3 27B IT, GLM 5.4, GLM 5.3 Flash, GLM 5.2, Kimi K3.1 Pro and MiniMax M3 rows were reserved for evaluation. The prompt templates are in the generation code; generator, domain, language and content hash are stored in the dataset metadata.
 
 The final dataset has 63,943 training rows, 500 validation rows and 3,678 test rows. Exact duplicates were removed, and 54,756 near-duplicates were dropped with a normalized SimHash check. Gemma, GLM, Kimi and MiniMax generations were kept out of training so the eval can measure generator transfer. MAGE's Flan-T5, T0 and OPT-IML families and the HellaSwag and SciGen human domains were also held out. A deterministic 500-row validation split came from the training pool and was used only for checkpoint selection; no validation row comes from the test split, and all reported numbers use the full test split.
 
 The Halo recipe trains a rank-32 LoRA adapter on all attention and MLP projections of Qwen/Qwen3.5-9B for 2,000 steps. The effective batch is 32 sequences of at most 1,024 tokens, with bf16 training on one H200. Machine-generated text is label 1 and human-written text is label 0.
 
-REPRODUCTION_DETAILS_PLACEHOLDER
+The recorded training job ran on one Modal H200. The trainer elapsed 1 hour 48 minutes 9 seconds for 2,000 steps and selected checkpoint 2000, which also had the best validation MCC. Evaluation used batch size 16 and maximum sequence length 1,024. The training log and all six evaluation outputs are under `artifacts/`; `artifacts/evals` also keeps the per-row machine scores.
 
 ## Reproduce
 
@@ -52,7 +62,7 @@ The evaluator writes accuracy, balanced accuracy, machine-class F1, MCC, AUROC a
 
 Nebius Token Factory generated the fresh open-model text. The generation runs produced 1,040 usable rows across ten models; 465 of those rows landed in the final test split, most of them in eval-only generator families.
 
-MODAL_DETAILS_PLACEHOLDER
+Modal ran the Halo jobs on H200 GPUs: one training sandbox and six evaluation sandboxes, three for the untrained base model and three for the trained adapter. Training used about 1.8 H200-hours of trainer time. The trained evaluation jobs each finished in about six minutes with the base model already cached in the Modal volume.
 
 Hugging Face hosts the public model and dataset artifacts for the final submission.
 
