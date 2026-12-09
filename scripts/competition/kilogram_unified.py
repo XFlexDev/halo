@@ -8,8 +8,20 @@ from pathlib import Path
 import numpy as np
 import torch
 from huggingface_hub import hf_hub_download
+from peft import AutoPeftModelForSequenceClassification
 from PIL import Image
 from transformers import AutoModelForSequenceClassification, AutoTokenizer
+
+
+def record_pad_token_id(config, token_id: int) -> None:
+    levels = [config]
+    get_text_config = getattr(config, "get_text_config", None)
+    if get_text_config is not None:
+        text_config = get_text_config()
+        if text_config is not config:
+            levels.append(text_config)
+    for level in levels:
+        level.pad_token_id = token_id
 
 
 def machine_class_index(config) -> int:
@@ -94,7 +106,13 @@ class KilogramUnified:
         self.tokenizer = None
         if text_model:
             self.tokenizer = AutoTokenizer.from_pretrained(text_model)
-            self.text_model = AutoModelForSequenceClassification.from_pretrained(text_model).to(self.device)
+            if self.tokenizer.pad_token is None:
+                self.tokenizer.pad_token = self.tokenizer.eos_token
+            try:
+                self.text_model = AutoPeftModelForSequenceClassification.from_pretrained(text_model).to(self.device)
+            except Exception:
+                self.text_model = AutoModelForSequenceClassification.from_pretrained(text_model).to(self.device)
+            record_pad_token_id(self.text_model.config, self.tokenizer.pad_token_id)
             self.text_model.eval()
         self.image_repo = image_repo
         self.image_revision = image_revision

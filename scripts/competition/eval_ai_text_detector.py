@@ -20,6 +20,17 @@ from sklearn.metrics import (
 from transformers import AutoModelForSequenceClassification, AutoTokenizer
 
 
+def record_pad_token_id(config, token_id: int) -> None:
+    levels = [config]
+    get_text_config = getattr(config, "get_text_config", None)
+    if get_text_config is not None:
+        text_config = get_text_config()
+        if text_config is not config:
+            levels.append(text_config)
+    for level in levels:
+        level.pad_token_id = token_id
+
+
 def positive_class_index(config) -> int:
     label2id = getattr(config, "label2id", {}) or {}
     for key in ("1", "machine", "machine-generated", "ai"):
@@ -118,8 +129,7 @@ def main() -> None:
         model = AutoPeftModelForSequenceClassification.from_pretrained(args.model).to(device)
     except Exception:
         model = AutoModelForSequenceClassification.from_pretrained(args.model).to(device)
-    if getattr(model.config, "pad_token_id", None) is None:
-        model.config.pad_token_id = tokenizer.pad_token_id
+    record_pad_token_id(model.config, tokenizer.pad_token_id)
     rows = dataset.to_list()
     if args.max_rows is not None:
         rows = rows[: args.max_rows]
