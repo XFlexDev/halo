@@ -166,6 +166,29 @@ def balance_train_rows(dataframe: pd.DataFrame, machine_to_human_ratio: float, s
     return pd.concat([human, mage_machine, generated], ignore_index=True)
 
 
+def validation_sort_key(sha256: str, seed: int) -> str:
+    return hashlib.sha256(f"{seed}:validation:{sha256}".encode()).hexdigest()
+
+
+def split_validation_rows(
+    train: pd.DataFrame, validation_rows: int, machine_to_human_ratio: float, seed: int
+) -> tuple[pd.DataFrame, pd.DataFrame]:
+    if validation_rows <= 0:
+        return train, train.iloc[0:0].copy()
+    machine_target = round(validation_rows * machine_to_human_ratio / (machine_to_human_ratio + 1))
+    human_target = validation_rows - machine_target
+    picked_indices = []
+    for label, target in ((1, machine_target), (0, human_target)):
+        candidates = train[train["label"] == label].copy()
+        candidates["_validation_key"] = candidates["sha256"].map(lambda value: validation_sort_key(value, seed))
+        picked = candidates.sort_values("_validation_key").head(min(target, len(candidates)))
+        picked_indices.extend(picked.index.tolist())
+    validation = train.loc[picked_indices].copy()
+    validation["eval_group"] = "train_validation"
+    train_fit = train.drop(index=picked_indices).copy()
+    return train_fit, validation
+
+
 def eval_control_bucket(sha256: str) -> int:
     return int(str(sha256)[:2], 16) % 4
 
@@ -273,6 +296,8 @@ def main() -> None:
     parser.add_argument("--machine-to-human-ratio", type=float, default=2.0)
     parser.add_argument("--id-test-fraction", type=float, default=0.03)
     parser.add_argument("--max-test-per-group", type=int, default=750)
+    parser.add_argument("--validation-rows", type=int, default=500)
+    parser.add_argument("--trainval-output-dir", default=None)
     parser.add_argument("--test-machine-to-human-ratio", type=float, default=2.0)
     parser.add_argument("--seed", type=int, default=20261209)
     args = parser.parse_args()
@@ -290,10 +315,13 @@ def main() -> None:
     train, test = split_rows(combined, args.seed, args.id_test_fraction)
     train_rows_before_balance = len(train)
     train = balance_train_rows(train, args.machine_to_human_ratio, args.seed)
-    test, dedup_report = drop_test_overlap(train, test)
+    train, validation = split_validation_rows(train, args.validation_rows, args.machine_to_human_ratio, args.seed)
+    overlap_reference = pd.concat([train, validation], ignore_index=True)
+    test, dedup_report = drop_test_overlap(overlap_reference, test)
     if args.max_test_per_group > 0:
         test = cap_test_rows(test, args.max_test_per_group, args.test_machine_to_human_ratio, args.seed)
     train = finalize(train, args.seed)
+    validation = finalize(validation, args.seed + 2)
     test = finalize(test, args.seed + 1)
 
     output = Path(args.output_dir)
@@ -301,14 +329,24 @@ def main() -> None:
     dataset = DatasetDict(
         {
             "train": Dataset.from_pandas(train, preserve_index=False),
+            "validation": Dataset.from_pandas(validation, preserve_index=False),
             "test": Dataset.from_pandas(test, preserve_index=False),
         }
     )
     dataset.save_to_disk(str(output))
+    if args.trainval_output_dir:
+        trainval = DatasetDict({"train": dataset["train"], "validation": dataset["validation"]})
+        trainval.save_to_disk(args.trainval_output_dir)
 
     report = {
-        "rows": {"train": len(train), "test": len(test), "total": len(train) + len(test)},
+        "rows": {
+            "train": len(train),
+            "validation": len(validation),
+            "test": len(test),
+            "total": len(train) + len(validation) + len(test),
+        },
         "train_rows_before_balance": train_rows_before_balance,
+        "validation_rows": len(validation),
         "machine_to_human_ratio": args.machine_to_human_ratio,
         "test_by_eval_group": test["eval_group"].value_counts().to_dict(),
         "train_by_label": train["label"].value_counts().to_dict(),

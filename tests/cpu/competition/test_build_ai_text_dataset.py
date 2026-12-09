@@ -63,3 +63,32 @@ def test_heldout_groups_include_machine_and_human_controls(monkeypatch):
     monkeypatch.setattr(build, "eval_control_bucket", lambda sha256: 1)
     assert build.assign_eval_group(row(0, "yelp", "test")) == "mage_heldout_generator"
     assert build.assign_eval_group(row(1, "yelp", "train", "flan_t5")) == "mage_heldout_generator"
+
+
+def test_validation_split_is_disjoint_and_deterministic():
+    rows = []
+    for index in range(40):
+        rows.append(
+            {
+                "text": f"machine {index}",
+                "label": 1,
+                "sha256": build.normalized_sha256(f"machine {index}"),
+                "eval_group": "train_pool",
+            }
+        )
+        rows.append(
+            {
+                "text": f"human {index}",
+                "label": 0,
+                "sha256": build.normalized_sha256(f"human {index}"),
+                "eval_group": "train_pool",
+            }
+        )
+    train = pd.DataFrame(rows)
+    fit_one, validation_one = build.split_validation_rows(train, 12, 2.0, 7)
+    fit_two, validation_two = build.split_validation_rows(train, 12, 2.0, 7)
+    assert len(validation_one) == 12
+    assert len(fit_one) == len(train) - 12
+    assert validation_one["sha256"].tolist() == validation_two["sha256"].tolist()
+    assert not set(validation_one["sha256"]) & set(fit_one["sha256"])
+    assert set(validation_one["eval_group"]) == {"train_validation"}
