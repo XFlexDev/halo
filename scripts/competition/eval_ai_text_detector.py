@@ -89,12 +89,11 @@ def metric_block(labels: np.ndarray, scores: np.ndarray, threshold: float) -> di
 
 
 def grouped_metrics(rows, scores: np.ndarray, threshold: float) -> dict:
-    labels = np.asarray(rows["label"], dtype=int)
+    labels = np.asarray([row["label"] for row in rows], dtype=int)
     groups = defaultdict(list)
-    for index, group in enumerate(rows["eval_group"]):
-        groups[f"eval_group:{group}"].append(index)
-    for index, family in enumerate(rows["generator_family"]):
-        groups[f"generator_family:{family}"].append(index)
+    for index, row in enumerate(rows):
+        groups[f"eval_group:{row['eval_group']}"].append(index)
+        groups[f"generator_family:{row['generator_family']}"].append(index)
     result = {}
     for name, indices in sorted(groups.items()):
         picked = np.asarray(indices, dtype=int)
