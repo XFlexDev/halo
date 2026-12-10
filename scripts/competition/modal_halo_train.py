@@ -69,7 +69,6 @@ def job_shell(smoke: bool = False) -> str:
     --max-rows 64
   echo '== training smoke =='
   python scripts/training/classification.py {CONFIG} \\
-    --dataset=/data/kilogram-ai-text-trainval \\
     --max_steps=5 \\
     --eval_strategy=no \\
     --save_strategy=no \\
