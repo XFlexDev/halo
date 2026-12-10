@@ -15,7 +15,7 @@ update this file in the same commit as the manifest, and state no number here th
 
 ## What changed and why
 
-Kilogram is a detector for machine-generated media. This submission adds a text detector recipe for Qwen/Qwen3.5-9B, a dataset builder that combines MAGE with fresh text generated through Nebius Token Factory, and an evaluator that reports generalization by held-out generator and domain. It also adds a unified Kilogram interface in which text uses the post-trained classifier, images use the existing Kilogram image detector, and videos are scored frame by frame through the image detector. The text detector is measured on a 3,900-row test split with in-distribution, public, held-out-domain, held-out-generator and fresh open-model slices.
+Kilogram is a detector for machine-generated media. This submission adds a text detector recipe for Qwen/Qwen3.5-9B, a dataset builder that combines MAGE with fresh text generated through Nebius Token Factory, and an evaluator that reports generalization by held-out generator and domain. It also adds a unified Kilogram interface in which text uses the post-trained classifier, images use the existing Kilogram image detector, and videos are scored frame by frame through the image detector. The text detector is measured on a 3,908-row test split with in-distribution, public, held-out-domain, held-out-generator and fresh open-model slices.
 
 ## Result
 

@@ -75,7 +75,7 @@ result:
   value: 0.9828566552855612       # the same WITH it
   repeats: 3     # how many times you measured each side. At least 3.
   seed: 20261209
-  conditions: "3,900-row test split; machine-generated is positive; threshold 0.5; batch size 16; maximum sequence length 1024; seeds 20261209, 20261210 and 20261211"    # anything else that fixes the measurement: batch size, context length, sampling settings
+  conditions: "3,908-row test split; machine-generated is positive; threshold 0.5; batch size 16; maximum sequence length 1024; seeds 20261209, 20261210 and 20261211"    # anything else that fixes the measurement: batch size, context length, sampling settings
   # Every point you measured, slowdowns included, and every point your category requires. A submission that
   # leaves one out isn't judged. For SFT step time the required points are sequence lengths 1k, 2k, 4k, 8k,
   # 16k and 32k, each at batch size 1 and at the largest batch that fits. Long-context work also needs 64k
@@ -161,7 +161,7 @@ writeup: ""         # address of your writeup on your HuggingFace Space or on Lo
                     # a "Platforms used" section.
 artifacts: ["artifacts/training-job.log", "artifacts/evals"]       # paths with logs, traces or profiles
 agents: [{name: "Devin", model: "Cognition Devin"}]          # coding agents used: - {name: "Claude Code", model: "..."}
-notes: "The 500-row validation subset is used only for checkpoint selection during training; reported evaluation uses the full 3,900-row test split. SynthID was considered but not used because it is watermark-specific rather than a general AI-text signal. The three trained evaluation runs are identical because trained-model inference is deterministic; seed variation is visible in the untrained base model."           # free form: anything else the judges should know
+notes: "The 500-row validation subset is used only for checkpoint selection during training; reported evaluation uses the full 3,908-row test split. SynthID was considered but not used because it is watermark-specific rather than a general AI-text signal. The three trained evaluation runs are identical because trained-model inference is deterministic; seed variation is visible in the untrained base model."           # free form: anything else the judges should know
 limitations: "Video scoring is an unvalidated frame-level heuristic over the image detector and requires opencv-python at inference time. The text detector is English-heavy with a small Finnish slice, and calibration may shift on domains or generators outside the eval slices."     # free form: where it does not help, what it costs, what you did not test
 # Name the exact model you worked on as `model` under `extra`, by its Hub ID: submissions are compared on the same
 # model and GPU type. If you measured with a reference row, also name it as `reference_row`.

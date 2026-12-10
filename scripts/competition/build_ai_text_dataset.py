@@ -189,7 +189,9 @@ def read_frontier_json(path: Path, per_model: int, seed: int) -> pd.DataFrame:
     rows.extend(
         frontier_row(sample, "frontier_train")
         for sample in samples
-        if sample.get("sample_id") not in eval_ids and str(sample.get("result", "")).strip()
+        if sample.get("sample_id") not in eval_ids
+        and (sample.get("type"), sample.get("condition")) not in quotas
+        and str(sample.get("result", "")).strip()
     )
     return pd.DataFrame(rows)
 
