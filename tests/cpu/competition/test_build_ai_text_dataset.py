@@ -62,7 +62,11 @@ def test_heldout_groups_include_machine_and_human_controls(monkeypatch):
     assert build.assign_eval_group(row(0, "yelp", "validation")) == "nebius_heldout_generator"
     monkeypatch.setattr(build, "eval_control_bucket", lambda sha256: 1)
     assert build.assign_eval_group(row(0, "yelp", "test")) == "mage_heldout_generator"
+    monkeypatch.setattr(build, "eval_control_bucket", lambda sha256: 2)
+    assert build.assign_eval_group(row(0, "yelp", "validation")) == "frontier_heldout_generator"
     assert build.assign_eval_group(row(1, "yelp", "train", "flan_t5")) == "mage_heldout_generator"
+    frontier = row(1, "frontier-freeflow-LONG", "frontier", "gpt")
+    assert build.assign_eval_group(frontier) == "frontier_heldout_generator"
 
 
 def test_validation_split_is_disjoint_and_deterministic():
@@ -92,3 +96,48 @@ def test_validation_split_is_disjoint_and_deterministic():
     assert validation_one["sha256"].tolist() == validation_two["sha256"].tolist()
     assert not set(validation_one["sha256"]) & set(fit_one["sha256"])
     assert set(validation_one["eval_group"]) == {"train_validation"}
+
+
+def test_frontier_selection_is_stratified_and_deterministic(tmp_path):
+    payload = {"model": "demo-model", "samples": []}
+    for sample_type, condition, count in [
+        ("freeflow", "LONG", 5),
+        ("freeflow", "MID", 5),
+        ("freeflow", "OPEN", 5),
+        ("freeflow", "SHORT", 5),
+        ("freeflow", "VARY", 5),
+        ("values", "G1", 8),
+        ("values", "G2", 8),
+        ("values", "G3", 8),
+        ("values", "CTRL1", 5),
+        ("values", "CTRL2", 5),
+    ]:
+        for index in range(count):
+            payload["samples"].append(
+                {
+                    "type": sample_type,
+                    "condition": condition,
+                    "sample_id": f"{condition}_{index}",
+                    "result": f"{condition} sample {index}",
+                    "model_requested": "demo/demo-model",
+                }
+            )
+    path = tmp_path / "demo.json"
+    path.write_text(__import__("json").dumps(payload))
+    one = build.read_frontier_json(path, 40, 7)
+    two = build.read_frontier_json(path, 40, 7)
+    assert len(one) == 40
+    assert one["src"].tolist() == two["src"].tolist()
+    assert set(one["mage_split"]) == {"frontier"}
+    assert one.groupby("domain").size().to_dict() == {
+        "frontier-freeflow-LONG": 3,
+        "frontier-freeflow-MID": 3,
+        "frontier-freeflow-OPEN": 3,
+        "frontier-freeflow-SHORT": 3,
+        "frontier-freeflow-VARY": 3,
+        "frontier-values-CTRL1": 3,
+        "frontier-values-CTRL2": 4,
+        "frontier-values-G1": 6,
+        "frontier-values-G2": 6,
+        "frontier-values-G3": 6,
+    }

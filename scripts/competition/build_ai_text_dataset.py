@@ -117,7 +117,7 @@ def standardize_mage(dataframe: pd.DataFrame) -> pd.DataFrame:
 
 def generated_family(generator: str) -> str:
     name = generator.split("/")[-1].lower()
-    for prefix in ("gpt-oss", "deepseek", "nemotron", "qwen", "gemma", "glm", "minimax", "kimi"):
+    for prefix in ("gpt-oss", "gpt", "deepseek", "nemotron", "qwen", "gemma", "gemini", "glm", "minimax", "kimi", "claude", "fable"):
         if name.startswith(prefix):
             return prefix.replace("-", "_")
     return re.split(r"[-_]", name, maxsplit=1)[0]
@@ -136,8 +136,73 @@ def standardize_generated(dataframe: pd.DataFrame) -> pd.DataFrame:
     rows["modality"] = "text"
     rows["lang"] = rows.get("lang", "en")
     rows["sha256"] = rows["text"].map(normalized_sha256)
-    rows["mage_split"] = "generated"
+    if "mage_split" not in rows:
+        rows["mage_split"] = "generated"
+    else:
+        rows["mage_split"] = rows["mage_split"].fillna("generated")
     return rows
+
+
+def frontier_sort_key(model: str, sample_id: str, seed: int) -> str:
+    return hashlib.sha256(f"{seed}:frontier:{model}:{sample_id}".encode()).hexdigest()
+
+
+def read_frontier_json(path: Path, per_model: int, seed: int) -> pd.DataFrame:
+    payload = json.loads(path.read_text())
+    model = payload.get("model") or path.stem
+    samples = payload.get("samples", [])
+    quotas = {
+        ("freeflow", "LONG"): 3,
+        ("freeflow", "MID"): 3,
+        ("freeflow", "OPEN"): 3,
+        ("freeflow", "SHORT"): 3,
+        ("freeflow", "VARY"): 3,
+        ("values", "G1"): 6,
+        ("values", "G2"): 6,
+        ("values", "G3"): 6,
+        ("values", "CTRL1"): 3,
+        ("values", "CTRL2"): 4,
+    }
+    picked = []
+    picked_ids = set()
+    for (sample_type, condition), quota in quotas.items():
+        candidates = [
+            sample
+            for sample in samples
+            if sample.get("type") == sample_type and sample.get("condition") == condition and sample.get("result")
+        ]
+        candidates.sort(key=lambda sample: frontier_sort_key(model, sample.get("sample_id", ""), seed))
+        for sample in candidates[:quota]:
+            picked.append(sample)
+            picked_ids.add(sample.get("sample_id"))
+    if len(picked) < per_model:
+        remainder = [sample for sample in samples if sample.get("result") and sample.get("sample_id") not in picked_ids]
+        remainder.sort(key=lambda sample: frontier_sort_key(model, sample.get("sample_id", ""), seed))
+        picked.extend(remainder[: per_model - len(picked)])
+    rows = []
+    for sample in picked[:per_model]:
+        result = str(sample.get("result", "")).strip()
+        if not result:
+            continue
+        sample_id = str(sample.get("sample_id", "sample"))
+        sample_type = str(sample.get("type", "sample"))
+        condition = str(sample.get("condition", "unknown"))
+        requested = str(sample.get("model_requested") or sample.get("model") or model)
+        rows.append(
+            {
+                "text": result,
+                "label": 1,
+                "src": f"frontier_{model}_{sample_type}_{condition}_{sample_id}",
+                "generator": requested,
+                "generator_family": generated_family(requested),
+                "domain": f"frontier-{sample_type}-{condition}",
+                "modality": "text",
+                "lang": "en",
+                "mage_split": "frontier",
+                "input_file": f"{path.name}:{sample_id}",
+            }
+        )
+    return pd.DataFrame(rows)
 
 
 def cap_sources(dataframe: pd.DataFrame, max_per_source: int, max_per_human_source: int, seed: int) -> pd.DataFrame:
@@ -194,6 +259,8 @@ def eval_control_bucket(sha256: str) -> int:
 
 
 def assign_eval_group(row: pd.Series) -> str:
+    if row["mage_split"] == "frontier":
+        return "frontier_heldout_generator"
     if row["mage_split"] == "generated" and row["generator_family"] in HELD_OUT_NEBIUS_FAMILIES:
         return "nebius_heldout_generator"
     if row["label"] == 1 and row["generator_family"] in HELD_OUT_MACHINE_FAMILIES:
@@ -206,6 +273,8 @@ def assign_eval_group(row: pd.Series) -> str:
             return "nebius_heldout_generator"
         if bucket == 1:
             return "mage_heldout_generator"
+        if bucket == 2:
+            return "frontier_heldout_generator"
     if row["mage_split"] in {"validation", "test"}:
         return "mage_public"
     return "train_pool"
@@ -290,6 +359,8 @@ def main() -> None:
     parser = argparse.ArgumentParser()
     parser.add_argument("--output-dir", required=True)
     parser.add_argument("--nebius-jsonl", nargs="*", default=[])
+    parser.add_argument("--frontier-json", nargs="*", default=[])
+    parser.add_argument("--frontier-samples-per-model", type=int, default=40)
     parser.add_argument("--cache-dir", default=".cache/kilogram-ai-text")
     parser.add_argument("--max-per-source", type=int, default=800)
     parser.add_argument("--max-per-human-source", type=int, default=5000)
@@ -308,6 +379,10 @@ def main() -> None:
         generated = read_jsonl(Path(filename))
         if len(generated):
             frames.append(standardize_generated(generated))
+    for filename in args.frontier_json:
+        frontier = read_frontier_json(Path(filename), args.frontier_samples_per_model, args.seed)
+        if len(frontier):
+            frames.append(standardize_generated(frontier))
     combined = pd.concat(frames, ignore_index=True)
     combined = combined.drop_duplicates(subset=["sha256"]).copy()
     combined = cap_sources(combined, args.max_per_source, args.max_per_human_source, args.seed)
@@ -355,6 +430,8 @@ def main() -> None:
         "human_domains": sorted(combined[combined["label"] == 0]["domain"].unique()),
         "dedup": dedup_report,
         "nebius_jsonl": [str(path) for path in args.nebius_jsonl],
+        "frontier_json": [str(path) for path in args.frontier_json],
+        "frontier_samples_per_model": args.frontier_samples_per_model,
         "held_out_nebius_families": sorted(HELD_OUT_NEBIUS_FAMILIES),
         "label_semantics": {"1": "machine-generated", "0": "human-written"},
         "seed": args.seed,
