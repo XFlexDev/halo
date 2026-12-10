@@ -19,17 +19,19 @@ import sys
 
 base = json.load(open(sys.argv[1]))
 trained = json.load(open(sys.argv[2]))
+base_overall = base.get("overall", base)
+trained_overall = trained.get("overall", trained)
 combined = {
     "base_model": base,
     "trained_model": trained,
     "delta": {
-        key: trained[key] - base[key]
+        key: trained_overall[key] - base_overall[key]
         for key in ("accuracy", "balanced_accuracy", "f1_machine", "mcc", "auroc", "fpr_at_90_machine_recall")
-        if isinstance(base.get(key), (int, float)) and isinstance(trained.get(key), (int, float))
+        if isinstance(base_overall.get(key), (int, float)) and isinstance(trained_overall.get(key), (int, float))
     },
 }
 with open(sys.argv[3], "w") as handle:
     json.dump(combined, handle, indent=2)
     handle.write("\n")
-print(json.dumps({"base_auroc": base.get("auroc"), "trained_auroc": trained.get("auroc")}, indent=2))
+print(json.dumps({"base_auroc": base_overall.get("auroc"), "trained_auroc": trained_overall.get("auroc")}, indent=2))
 PY
