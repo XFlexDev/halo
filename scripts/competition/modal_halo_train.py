@@ -69,13 +69,15 @@ def job_shell(smoke: bool = False) -> str:
     --max-rows 64
   echo '== training smoke =='
   python scripts/training/classification.py {CONFIG} \\
+    --dataset=/data/kilogram-ai-text-trainval \\
     --max_steps=5 \\
     --eval_strategy=no \\
     --save_strategy=no \\
     --output_dir=/data/outputs/smoke"""
     else:
         commands = f"""echo '== training =='
-  python scripts/training/classification.py {CONFIG}
+  python scripts/training/classification.py {CONFIG} \
+    --dataset=/data/kilogram-ai-text-trainval
   echo '== select best checkpoint =='
   python scripts/competition/select_best_checkpoint.py \
     /data/outputs/kilogram-text-qwen3.5-9b-lora \

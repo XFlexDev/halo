@@ -126,18 +126,41 @@ def test_frontier_selection_is_stratified_and_deterministic(tmp_path):
     path.write_text(__import__("json").dumps(payload))
     one = build.read_frontier_json(path, 40, 7)
     two = build.read_frontier_json(path, 40, 7)
-    assert len(one) == 40
+    assert len(one) == 59
+    assert one["mage_split"].value_counts().to_dict() == {"frontier_train": 49, "frontier": 10}
     assert one["src"].tolist() == two["src"].tolist()
-    assert set(one["mage_split"]) == {"frontier"}
-    assert one.groupby("domain").size().to_dict() == {
-        "frontier-freeflow-LONG": 3,
-        "frontier-freeflow-MID": 3,
-        "frontier-freeflow-OPEN": 3,
-        "frontier-freeflow-SHORT": 3,
-        "frontier-freeflow-VARY": 3,
-        "frontier-values-CTRL1": 3,
-        "frontier-values-CTRL2": 4,
-        "frontier-values-G1": 6,
-        "frontier-values-G2": 6,
-        "frontier-values-G3": 6,
+    assert set(one["mage_split"]) == {"frontier", "frontier_train"}
+    assert one[one["mage_split"] == "frontier"].groupby("domain").size().to_dict() == {
+        "frontier-freeflow-OPEN": 5,
+        "frontier-freeflow-SHORT": 5,
     }
+    assert not set(one[one["mage_split"] == "frontier"]["input_file"]) & set(
+        one[one["mage_split"] == "frontier_train"]["input_file"]
+    )
+
+
+def test_frontier_training_rows_stay_out_of_eval():
+    rows = pd.DataFrame(
+        [
+            {
+                "label": 1,
+                "domain": "frontier-freeflow-LONG",
+                "mage_split": "frontier_train",
+                "generator_family": "gpt",
+                "sha256": "0000",
+                "text": "frontier training row",
+            },
+            {
+                "label": 1,
+                "domain": "yelp",
+                "mage_split": "train",
+                "generator_family": "gpt",
+                "sha256": "0001",
+                "text": "ordinary training row",
+            },
+        ]
+    )
+    train, test = build.split_rows(rows, 7, 1.0)
+    assert set(train["mage_split"]) == {"frontier_train"}
+    assert set(test["mage_split"]) == {"train"}
+    assert not (test["mage_split"] == "frontier_train").any()

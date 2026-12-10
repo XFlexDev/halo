@@ -152,19 +152,10 @@ def read_frontier_json(path: Path, per_model: int, seed: int) -> pd.DataFrame:
     model = payload.get("model") or path.stem
     samples = payload.get("samples", [])
     quotas = {
-        ("freeflow", "LONG"): 3,
-        ("freeflow", "MID"): 3,
-        ("freeflow", "OPEN"): 3,
-        ("freeflow", "SHORT"): 3,
-        ("freeflow", "VARY"): 3,
-        ("values", "G1"): 6,
-        ("values", "G2"): 6,
-        ("values", "G3"): 6,
-        ("values", "CTRL1"): 3,
-        ("values", "CTRL2"): 4,
+        ("freeflow", "OPEN"): per_model // 2,
+        ("freeflow", "SHORT"): per_model - per_model // 2,
     }
     picked = []
-    picked_ids = set()
     for (sample_type, condition), quota in quotas.items():
         candidates = [
             sample
@@ -174,34 +165,32 @@ def read_frontier_json(path: Path, per_model: int, seed: int) -> pd.DataFrame:
         candidates.sort(key=lambda sample: frontier_sort_key(model, sample.get("sample_id", ""), seed))
         for sample in candidates[:quota]:
             picked.append(sample)
-            picked_ids.add(sample.get("sample_id"))
-    if len(picked) < per_model:
-        remainder = [sample for sample in samples if sample.get("result") and sample.get("sample_id") not in picked_ids]
-        remainder.sort(key=lambda sample: frontier_sort_key(model, sample.get("sample_id", ""), seed))
-        picked.extend(remainder[: per_model - len(picked)])
-    rows = []
-    for sample in picked[:per_model]:
-        result = str(sample.get("result", "")).strip()
-        if not result:
-            continue
+    def frontier_row(sample: dict, split: str) -> dict:
         sample_id = str(sample.get("sample_id", "sample"))
         sample_type = str(sample.get("type", "sample"))
         condition = str(sample.get("condition", "unknown"))
         requested = str(sample.get("model_requested") or sample.get("model") or model)
-        rows.append(
-            {
-                "text": result,
-                "label": 1,
-                "src": f"frontier_{model}_{sample_type}_{condition}_{sample_id}",
-                "generator": requested,
-                "generator_family": generated_family(requested),
-                "domain": f"frontier-{sample_type}-{condition}",
-                "modality": "text",
-                "lang": "en",
-                "mage_split": "frontier",
-                "input_file": f"{path.name}:{sample_id}",
-            }
-        )
+        return {
+            "text": str(sample.get("result", "")).strip(),
+            "label": 1,
+            "src": f"frontier_{model}_{sample_type}_{condition}_{sample_id}",
+            "generator": requested,
+            "generator_family": generated_family(requested),
+            "domain": f"frontier-{sample_type}-{condition}",
+            "modality": "text",
+            "lang": "en",
+            "mage_split": split,
+            "input_file": f"{path.name}:{sample_id}",
+        }
+
+    eval_picked = picked[:per_model]
+    eval_ids = {sample.get("sample_id") for sample in eval_picked}
+    rows = [frontier_row(sample, "frontier") for sample in eval_picked if str(sample.get("result", "")).strip()]
+    rows.extend(
+        frontier_row(sample, "frontier_train")
+        for sample in samples
+        if sample.get("sample_id") not in eval_ids and str(sample.get("result", "")).strip()
+    )
     return pd.DataFrame(rows)
 
 
@@ -221,8 +210,8 @@ def balance_train_rows(dataframe: pd.DataFrame, machine_to_human_ratio: float, s
         return dataframe
     human = dataframe[dataframe["label"] == 0]
     machine = dataframe[dataframe["label"] == 1]
-    generated = machine[machine["mage_split"] == "generated"]
-    mage_machine = machine[machine["mage_split"] != "generated"]
+    generated = machine[machine["mage_split"].isin(["generated", "frontier_train"])]
+    mage_machine = machine[~machine["mage_split"].isin(["generated", "frontier_train"])]
     machine_limit = int(len(human) * machine_to_human_ratio)
     if machine_limit <= 0 or len(machine) <= machine_limit:
         return dataframe
@@ -285,10 +274,13 @@ def split_rows(dataframe: pd.DataFrame, seed: int, id_test_fraction: float) -> t
     dataframe["eval_group"] = dataframe.apply(assign_eval_group, axis=1)
     heldout = dataframe[dataframe["eval_group"] != "train_pool"]
     pool = dataframe[dataframe["eval_group"] == "train_pool"].copy()
+    frontier_train = pool[pool["mage_split"] == "frontier_train"].copy()
+    pool = pool[pool["mage_split"] != "frontier_train"].copy()
     bucket = pool["sha256"].map(lambda value: int(str(value)[:4], 16) / 0xFFFF)
     id_test = pool[bucket < id_test_fraction].copy()
     id_test["eval_group"] = "in_distribution"
     train = pool[bucket >= id_test_fraction].copy()
+    train = pd.concat([train, frontier_train], ignore_index=True)
     test = pd.concat([heldout, id_test], ignore_index=True)
     return train, test
 
@@ -361,6 +353,7 @@ def main() -> None:
     parser.add_argument("--nebius-jsonl", nargs="*", default=[])
     parser.add_argument("--frontier-json", nargs="*", default=[])
     parser.add_argument("--frontier-samples-per-model", type=int, default=40)
+    parser.add_argument("--frontier-train-repeats", type=int, default=1)
     parser.add_argument("--cache-dir", default=".cache/kilogram-ai-text")
     parser.add_argument("--max-per-source", type=int, default=800)
     parser.add_argument("--max-per-human-source", type=int, default=5000)
@@ -391,10 +384,17 @@ def main() -> None:
     train_rows_before_balance = len(train)
     train = balance_train_rows(train, args.machine_to_human_ratio, args.seed)
     train, validation = split_validation_rows(train, args.validation_rows, args.machine_to_human_ratio, args.seed)
+    if args.frontier_train_repeats > 1:
+        frontier_rows = train[train["mage_split"] == "frontier_train"]
+        if len(frontier_rows):
+            train = pd.concat([train] + [frontier_rows] * (args.frontier_train_repeats - 1), ignore_index=True)
     overlap_reference = pd.concat([train, validation], ignore_index=True)
     test, dedup_report = drop_test_overlap(overlap_reference, test)
     if args.max_test_per_group > 0:
         test = cap_test_rows(test, args.max_test_per_group, args.test_machine_to_human_ratio, args.seed)
+    frontier_train_rows_before_repeats = int(
+        (train["mage_split"] == "frontier_train").sum() / max(args.frontier_train_repeats, 1)
+    ) if len(train) else 0
     train = finalize(train, args.seed)
     validation = finalize(validation, args.seed + 2)
     test = finalize(test, args.seed + 1)
@@ -432,6 +432,8 @@ def main() -> None:
         "nebius_jsonl": [str(path) for path in args.nebius_jsonl],
         "frontier_json": [str(path) for path in args.frontier_json],
         "frontier_samples_per_model": args.frontier_samples_per_model,
+        "frontier_train_repeats": args.frontier_train_repeats,
+        "frontier_train_rows_before_repeats": frontier_train_rows_before_repeats,
         "held_out_nebius_families": sorted(HELD_OUT_NEBIUS_FAMILIES),
         "label_semantics": {"1": "machine-generated", "0": "human-written"},
         "seed": args.seed,

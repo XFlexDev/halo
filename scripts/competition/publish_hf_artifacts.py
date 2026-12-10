@@ -30,7 +30,7 @@ language:
 
 Dataset built for the White Circle Halo Competition.
 
-Kilogram AI-text detection combines MAGE human and machine text with fresh open-model generations produced through Nebius Token Factory. Labels use `{labels.get("1", "machine-generated")}` for class 1 and `{labels.get("0", "human-written")}` for class 0.
+Kilogram AI-text detection combines MAGE human and machine text with fresh open-model generations produced through Nebius Token Factory. The eval split also uses a stratified sample of frontier-model texts from the CC BY 4.0 Model Personality Analysis Corpus. Labels use `{labels.get("1", "machine-generated")}` for class 1 and `{labels.get("0", "human-written")}` for class 0.
 
 ## Splits
 
@@ -42,7 +42,7 @@ Validation rows come only from the training pool and are used for checkpoint sel
 
 ## Provenance
 
-MAGE: `yaful/MAGE`. Fresh generations: Nebius Token Factory open models listed in the competition repository's generation script. Use of the rows is subject to the upstream model and dataset terms as well as this card.
+MAGE: `yaful/MAGE`. Fresh generations: Nebius Token Factory open models listed in the competition repository's generation script. Frontier eval samples: Daniel Tenner, Lume Tenner and Mira Tenner's Model Personality Analysis Corpus, CC BY 4.0, generated through OpenRouter-pinned providers. Use of the rows is subject to the upstream model, dataset and corpus terms as well as this card.
 """
 
 

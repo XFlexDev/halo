@@ -75,7 +75,7 @@ result:
   value: 0.9828566552855612       # the same WITH it
   repeats: 3     # how many times you measured each side. At least 3.
   seed: 20261209
-  conditions: "3,678-row test split; machine-generated is positive; threshold 0.5; batch size 16; maximum sequence length 1024; seeds 20261209, 20261210 and 20261211"    # anything else that fixes the measurement: batch size, context length, sampling settings
+  conditions: "3,900-row test split; machine-generated is positive; threshold 0.5; batch size 16; maximum sequence length 1024; seeds 20261209, 20261210 and 20261211"    # anything else that fixes the measurement: batch size, context length, sampling settings
   # Every point you measured, slowdowns included, and every point your category requires. A submission that
   # leaves one out isn't judged. For SFT step time the required points are sequence lengths 1k, 2k, 4k, 8k,
   # 16k and 32k, each at batch size 1 and at the largest batch that fits. Long-context work also needs 64k
@@ -112,7 +112,7 @@ finetune:
   command: "python scripts/training/classification.py examples/classification/qwen3_5/clf-qwen3.5-9b-kilogram-text-lora.yaml"           # the training command you ran. Its seed goes in result.seed.
   dataset: "https://huggingface.co/datasets/KreatixLabs/kilogram-halo-ai-text-trainval"           # where your FULL training dataset is, on HuggingFace
   dataset_code: "scripts/competition/build_ai_text_dataset.py"      # path of the code that generated it
-  generated_with: ["Nebius Token Factory: Qwen/Qwen3.8-27B", "Nebius Token Factory: openai/gpt-oss-120b", "Nebius Token Factory: google/gemma-3-27b-it", "Nebius Token Factory: nvidia/Nemotron-3_5-Lightning", "Nebius Token Factory: deepseek-ai/DeepSeek-V4.1-Flash-1017", "Nebius Token Factory: zai-org/GLM-5.4", "Nebius Token Factory: zai-org/GLM-5.3-Flash", "Nebius Token Factory: MiniMaxAI/MiniMax-M3", "Nebius Token Factory: moonshotai/Kimi-K3.1-Pro", "Nebius Token Factory: zai-org/GLM-5.2"]    # models that generated the data, each as "<service>: <model>"
+  generated_with: ["Nebius Token Factory: Qwen/Qwen3.8-27B", "Nebius Token Factory: openai/gpt-oss-120b", "Nebius Token Factory: google/gemma-3-27b-it", "Nebius Token Factory: nvidia/Nemotron-3_5-Lightning", "Nebius Token Factory: deepseek-ai/DeepSeek-V4.1-Flash-1017", "Nebius Token Factory: zai-org/GLM-5.4", "Nebius Token Factory: zai-org/GLM-5.3-Flash", "Nebius Token Factory: MiniMaxAI/MiniMax-M3", "Nebius Token Factory: moonshotai/Kimi-K3.1-Pro", "Nebius Token Factory: zai-org/GLM-5.2", "OpenRouter: openai/gpt-6.2-astra", "OpenRouter: openai/gpt-6.2-sol", "OpenRouter: google/gemini-4-neon", "OpenRouter: anthropic/claude-fable-5.2"]    # models that generated the data, each as "<service>: <model>"
   eval_command: "bash scripts/competition/evaluate_model.sh Qwen/Qwen3.5-9B 20261209 /tmp/kilogram-ai-text-eval.json"      # ONE command that scores a model. We run it on the base model and on yours, 3 seeds.
   eval_data: "https://huggingface.co/datasets/KreatixLabs/kilogram-halo-ai-text (test split)"         # where your eval data is. Scores for the base model and yours go in result.baseline/.value
   post: ""              # FOR YOUR FINAL SUBMISSION: address of your post on X (https://x.com/<you>/status/<number>)
@@ -153,7 +153,7 @@ final_review: false
 #      https://huggingface.co/ address here. An archive under 10 MB can be committed instead: list its path,
 #      for example trajectories.tar.gz.
 trajectories: []
-builds_on: ["https://huggingface.co/yaful/MAGE", "https://huggingface.co/Qwen/Qwen3.5-9B", "https://huggingface.co/KreatixLabs/kilogram"]       # anyone else's published work you reused. You only get credit for what you add on top.
+builds_on: ["https://huggingface.co/yaful/MAGE", "https://huggingface.co/Qwen/Qwen3.5-9B", "https://huggingface.co/KreatixLabs/kilogram", "https://github.com/swombat/model-personality-analysis-corpus"]       # anyone else's published work you reused. You only get credit for what you add on top.
 writeup: ""         # address of your writeup on your HuggingFace Space or on Lovable, open to anyone
                     # without signing in. Required with final_review: true. Keep it online until results
                     # are out. Cover: what you did and why, method, results, how to
@@ -161,7 +161,7 @@ writeup: ""         # address of your writeup on your HuggingFace Space or on Lo
                     # a "Platforms used" section.
 artifacts: ["artifacts/training-job.log", "artifacts/evals"]       # paths with logs, traces or profiles
 agents: [{name: "Devin", model: "Cognition Devin"}]          # coding agents used: - {name: "Claude Code", model: "..."}
-notes: "The 500-row validation subset is used only for checkpoint selection during training; reported evaluation uses the full 3,678-row test split. SynthID was considered but not used because it is watermark-specific rather than a general AI-text signal. The three trained evaluation runs are identical because trained-model inference is deterministic; seed variation is visible in the untrained base model."           # free form: anything else the judges should know
+notes: "The 500-row validation subset is used only for checkpoint selection during training; reported evaluation uses the full 3,900-row test split. SynthID was considered but not used because it is watermark-specific rather than a general AI-text signal. The three trained evaluation runs are identical because trained-model inference is deterministic; seed variation is visible in the untrained base model."           # free form: anything else the judges should know
 limitations: "Video scoring is an unvalidated frame-level heuristic over the image detector and requires opencv-python at inference time. The text detector is English-heavy with a small Finnish slice, and calibration may shift on domains or generators outside the eval slices."     # free form: where it does not help, what it costs, what you did not test
 # Name the exact model you worked on as `model` under `extra`, by its Hub ID: submissions are compared on the same
 # model and GPU type. If you measured with a reference row, also name it as `reference_row`.
