@@ -56,7 +56,7 @@ base_commit: "f46dfdbb0bd1217101ed308fd449485d0602d01e"
 # an rl or weight-sync row (README, "Measuring an optimization").
 run:
   command: "bash scripts/competition/compare_ai_text_models.sh KreatixLabs/kilogram-text-qwen3.5-9b-halo 20261209 /tmp/kilogram-ai-text-eval.json"       # ONE command that reproduces your result
-  config: "examples/classification/qwen3_5/clf-qwen3.5-9b-kilogram-text-lora.yaml"        # path of the configuration it uses, if any
+  config: ""        # path of the configuration it uses, if any
   gpus: 1           # GPUs it needs, 1 to 8, on one node
   hardware: "H200"      # GPU type you measured on: H100 | H200 | B200 | B300 | RTX 6000 PRO. You are ranked per type.
   minutes: 8     # how long the command takes on that hardware
