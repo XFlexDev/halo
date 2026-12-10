@@ -76,8 +76,7 @@ def job_shell(smoke: bool = False) -> str:
     --output_dir=/data/outputs/smoke"""
     else:
         commands = f"""echo '== training =='
-  python scripts/training/classification.py {CONFIG} \
-    --dataset=/data/kilogram-ai-text-trainval
+  python scripts/training/classification.py {CONFIG}
   echo '== select best checkpoint =='
   python scripts/competition/select_best_checkpoint.py \
     /data/outputs/kilogram-text-qwen3.5-9b-lora \
@@ -99,6 +98,13 @@ export PYTHONPATH={REPO_REMOTE}
 export HF_HOME=/data/hf
 export HF_DATASETS_CACHE=/data/hf/datasets
 export TOKENIZERS_PARALLELISM=false
+python - <<'PYCONFIG'
+from pathlib import Path
+path = Path("{CONFIG}")
+text = path.read_text()
+text = text.replace("dataset: KreatixLabs/kilogram-halo-ai-text-trainval", "dataset: /data/kilogram-ai-text-trainval")
+path.write_text(text)
+PYCONFIG
 (
   set -e
   {commands}
