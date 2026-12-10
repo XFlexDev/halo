@@ -42,7 +42,7 @@ The public training view is `KreatixLabs/kilogram-halo-ai-text-trainval`; the su
 python scripts/training/classification.py examples/classification/qwen3_5/clf-qwen3.5-9b-kilogram-text-lora.yaml
 ```
 
-Score a model or adapter:
+Score the base model and trained adapter:
 
 ```bash
 bash scripts/competition/evaluate_model.sh KreatixLabs/kilogram-text-qwen3.5-9b-halo 20261209 /tmp/kilogram-ai-text-eval.json
