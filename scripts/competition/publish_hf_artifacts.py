@@ -14,9 +14,18 @@ MODEL_REPO = "KreatixLabs/kilogram-text-qwen3.5-9b-halo"
 TRAINVAL_DATASET_REPO = "KreatixLabs/kilogram-halo-ai-text-trainval"
 
 
-def dataset_card(report: dict) -> str:
+def dataset_card(report: dict, dataset=None) -> str:
     rows = report.get("rows", {})
+    if dataset is not None:
+        rows = {split: len(dataset[split]) for split in dataset}
     labels = report.get("label_semantics", {})
+    split_order = [split for split in ("train", "validation", "test") if split in rows]
+    split_order.extend(sorted(split for split in rows if split not in split_order))
+    split_lines = "\n".join(f"- {split}: {rows.get(split, 'unknown')} rows" for split in split_order)
+    if "test" in rows:
+        split_note = "Validation rows come only from the training pool and are used for checkpoint selection. The test split carries `eval_group` metadata for public MAGE rows, in-distribution rows, held-out MAGE generators, held-out human domains, and held-out Nebius generators. The build script removes exact test/train duplicates and drops test rows whose hashed text shingles overlap training rows."
+    else:
+        split_note = "This is the training view used by the Halo recipe. It keeps the train and validation splits and omits the test split; validation rows come only from the training pool and are used for checkpoint selection."
     return f"""---
 license: other
 task_categories:
@@ -34,11 +43,9 @@ Kilogram AI-text detection combines MAGE human and machine text with fresh open-
 
 ## Splits
 
-- train: {rows.get("train", "unknown")} rows
-- validation: {rows.get("validation", "unknown")} rows
-- test: {rows.get("test", "unknown")} rows
+{split_lines}
 
-Validation rows come only from the training pool and are used for checkpoint selection. The test split carries `eval_group` metadata for public MAGE rows, in-distribution rows, held-out MAGE generators, held-out human domains, and held-out Nebius generators. The build script removes exact test/train duplicates and drops test rows whose hashed text shingles overlap training rows.
+{split_note}
 
 ## Provenance
 
@@ -105,7 +112,7 @@ def publish_dataset(dataset_dir: Path, repo_id: str, token: str, private: bool) 
     with tempfile.TemporaryDirectory() as temporary:
         temp = Path(temporary)
         api.upload_file(
-            path_or_fileobj=str(write_temp(dataset_card(report), temp, "README.md")),
+            path_or_fileobj=str(write_temp(dataset_card(report, dataset), temp, "README.md")),
             path_in_repo="README.md",
             repo_id=repo_id,
             repo_type="dataset",
