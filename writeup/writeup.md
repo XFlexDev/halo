@@ -1,6 +1,6 @@
 # Kilogram detection across text, images and video
 
-Kilogram post-trains Qwen/Qwen3.5-9B with Halo into a machine-text classifier and connects that classifier with the existing Kilogram image detector. Video is scored frame by frame through the image detector. The text result is measured on a 3,908-row test split that separates public MAGE data, unseen MAGE generators, unseen human domains, in-distribution text and fresh held-out open-model generations.
+Kilogram post-trains Qwen/Qwen3.5-9B with Halo into a machine-text classifier and connects that classifier with the existing Kilogram image detector. Video is scored frame by frame through the image detector. The text result is measured on a 3,908-row test split that separates public MAGE data, unseen MAGE generators, unseen human domains, in-distribution text, fresh held-out open-model generations and held-out latest closed-frontier samples.
 
 The trained adapter reached mean AUROC 0.9829 across three evaluation seeds on the 3,908-row test split. The untrained base model reached mean AUROC 0.4636 on the same rows. At the fixed 0.5 machine threshold, the adapter reached accuracy 0.9176, balanced accuracy 0.9274, machine-class F1 0.9356, MCC 0.8274 and false-positive rate 0.0449 at 90% machine recall. The three trained runs were identical because trained-model inference is deterministic; the base-model spread comes from its untrained classification head, whose initialization follows the evaluation seed.
 
@@ -26,7 +26,7 @@ The competition contribution is the text post-training dataset, recipe, evaluati
 
 ## Method
 
-MAGE supplied human-written and machine-generated English text. Nebius Token Factory generated 1,040 usable machine-text rows with ten open models. The frontier part of the data uses the CC BY 4.0 Model Personality Analysis Corpus. Its freeflow OPEN and SHORT rows form a held-out eval slice: 148 machine-text rows from GPT-6.2 Astra, GPT-6.2 Sol, Gemini 4 Neon and Claude Fable 5.2, plus 74 human controls from MAGE. Its LONG, MID and VARY freeflow rows and its values rows are training data: 773 unique rows before repetition, repeated four times so the small frontier slice is not lost inside the MAGE-heavy training mix. Qwen3.8-27B, gpt-oss-120b, Nemotron 3.5 Lightning and DeepSeek V4.1 Flash rows were eligible for training; Gemma 3 27B IT, GLM 5.4, GLM 5.3 Flash, GLM 5.2, Kimi K3.1 Pro and MiniMax M3 rows were reserved for evaluation. The prompt templates are in the generation code; generator, domain, language and content hash are stored in the dataset metadata.
+MAGE supplied human-written and machine-generated English text. Nebius Token Factory generated 1,040 usable machine-text rows with ten open models. The frontier part of the data uses the CC BY 4.0 Model Personality Analysis Corpus. Its freeflow OPEN and SHORT rows form a held-out eval slice: 153 machine-text rows from GPT-6.2 Astra, GPT-6.2 Sol, Gemini 4 Neon and Claude Fable 5.2, plus 77 human controls from MAGE. Its LONG, MID and VARY freeflow rows and its values rows are training data: 773 unique rows before repetition, repeated four times so the small frontier slice is not lost inside the MAGE-heavy training mix. Qwen3.8-27B, gpt-oss-120b, Nemotron 3.5 Lightning and DeepSeek V4.1 Flash rows were eligible for training; Gemma 3 27B IT, GLM 5.4, GLM 5.3 Flash, GLM 5.2, Kimi K3.1 Pro and MiniMax M3 rows were reserved for evaluation. The prompt templates are in the generation code; generator, domain, language and content hash are stored in the dataset metadata.
 
 The final dataset has 66,262 training rows, 500 validation rows and 3,908 test rows. The training count includes the repeated frontier rows. Exact duplicates were removed, and 54,765 near-duplicates were dropped with a normalized SimHash check. Gemma, GLM, Kimi and MiniMax generations were kept out of training so the eval can measure generator transfer. MAGE's Flan-T5, T0 and OPT-IML families and the HellaSwag and SciGen human domains were also held out. A deterministic 500-row validation split came from the training pool and was used only for checkpoint selection; no validation row comes from the test split, and all reported numbers use the full test split.
 
@@ -56,7 +56,7 @@ The evaluator writes accuracy, balanced accuracy, machine-class F1, MCC, AUROC a
 - `Qwen/Qwen3.5-9B`: base model for the Halo post-training recipe.
 - `KreatixLabs/kilogram`: existing Kilogram Photo v5 image detector, reused without retraining.
 - Nebius Token Factory open models listed above: generated fresh machine-text rows.
-- Model Personality Analysis Corpus: CC BY 4.0 eval-only GPT-6.2, Gemini 4 Neon and Claude Fable 5.2 samples, generated through OpenRouter-pinned providers.
+- Model Personality Analysis Corpus: CC BY 4.0 GPT-6.2, Gemini 4 Neon and Claude Fable 5.2 samples, generated through OpenRouter-pinned providers.
 - White Circle Halo 1.3.1: training framework and runtime image.
 
 ## Platforms used
